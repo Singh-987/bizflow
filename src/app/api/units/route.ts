@@ -107,22 +107,50 @@ export async function POST(request: Request){
             {status: 404}
         );
     }
-       const existingUnit = await db.orm.public.Unit
-    .where({
-        propertyId,
-        number: body.number,
-    })
-    .first();
-    if(existingUnit){
+    const unitNumber = Number(body.number);
+    if (!Number.isInteger(unitNumber) || unitNumber <= 0) {
         return Response.json(
-            {error: `Unit ${body.number} already exists in this property.`},
-            {status: 400}
-        )
+            { error: "Unit number must be a positive integer." },
+            { status: 400 }
+        );
+    }
+    if (typeof body.type !== "string" || !body.type.trim()) {
+        return Response.json(
+            { error: "Unit type is required." },
+            { status: 400 }
+        );
+    }
+    const unitRent = Number(body.rent);
+    if (!Number.isFinite(unitRent) || unitRent <= 0) {
+        return Response.json(
+            { error: "Rent must be a positive number." },
+            { status: 400 }
+        );
+    }
+    const VALID_UNIT_STATUSES = ["VACANT", "OCCUPIED", "MAINTENANCE"];
+    if (!body.status || !VALID_UNIT_STATUSES.includes(body.status)) {
+        return Response.json(
+            { error: "Unit status must be one of: " + VALID_UNIT_STATUSES.join(", ") + "." },
+            { status: 400 }
+        );
+    }
+
+    const existingUnit = await db.orm.public.Unit
+        .where({
+            propertyId,
+            number: unitNumber,
+        })
+        .first();
+    if (existingUnit) {
+        return Response.json(
+            { error: "Unit " + unitNumber + " already exists in this property." },
+            { status: 400 }
+        );
     }
     const unit = await db.orm.public.Unit.create({
-        number: body.number,
-        _type: body.type,
-        rent: body.rent,
+        number: unitNumber,
+        _type: body.type.trim(),
+        rent: unitRent,
         status: body.status,
         propertyId,
     });

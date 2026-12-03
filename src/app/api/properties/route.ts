@@ -1,6 +1,7 @@
 import {db} from "@/prisma/db";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { isDemoUser } from "@/lib/demoGuard";
 
 export async function POST(request: Request){
     const session = await auth.api.getSession({
@@ -14,13 +15,26 @@ export async function POST(request: Request){
         );
     }
 
-    const body= await request.json();
+    const body = await request.json();
 
- const property = await db.orm.public.Property.create({
-    name: body.name,
-    address:body.address,
-    userId: session.user.id,
- });
+    if (typeof body.name !== "string" || !body.name.trim()) {
+        return Response.json(
+            { error: "Property name is required." },
+            { status: 400 },
+        );
+    }
+    if (typeof body.address !== "string" || !body.address.trim()) {
+        return Response.json(
+            { error: "Property address is required." },
+            { status: 400 },
+        );
+    }
+
+    const property = await db.orm.public.Property.create({
+        name: body.name.trim(),
+        address: body.address.trim(),
+        userId: session.user.id,
+    });
 
  return Response.json(property);
 }
@@ -155,6 +169,15 @@ export async function DELETE(request: Request) {
             { status: 401 }
         );
     }
+    if (isDemoUser(session.user.email)) {
+    return Response.json(
+      {
+        error: "Deleting records is disabled in the live demo.",
+        code: "DEMO_MODE_RESTRICTED",
+      },
+      { status: 403 }
+    );
+  }
 
     const body = await request.json();
     const propertyId = Number(body.propertyId);
@@ -198,9 +221,11 @@ export async function DELETE(request: Request) {
         );
     }
 
-    for (const unit of units) {
+    // Batched lease check â€” single query instead of N+1
+    if (units.length > 0) {
+        const unitIds = units.map((u) => u.id);
         const leases = await db.orm.public.Lease
-            .where({ unitId: unit.id })
+            .where((l) => l.unitId.in(unitIds))
             .all();
 
         if (leases.length > 0) {

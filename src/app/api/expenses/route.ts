@@ -12,33 +12,37 @@ export async function GET(){
             {status: 401},
         );
     }
-    const properties= await db.orm.public.Property
-    .where({
-        userId: session.user.id,
-    })
-    .all();
-    const expenses=[];
-    for(const property of properties){
-        const propertyExpenses= await db.orm.public.Expense
-        .where({
-            propertyId: property.id,
-        })
+    const properties = await db.orm.public.Property
+        .where({ userId: session.user.id })
         .all();
-        for(const expense of propertyExpenses){
-            expenses.push({
-                id: expense.id,
-                amount: expense.amount,
-                date: expense.date,
-                category: expense.category,
-                note: expense.note,
-                createdAt: expense.createdAt,
-                property:{
-                    id:property.id,
-                    name: property.name
-                }
-            })
-        }
+
+    if (!properties.length) {
+        return Response.json([]);
     }
+
+    const propertyIds = properties.map((p) => p.id);
+    const propertyMap = new Map(properties.map((p) => [p.id, p]));
+
+    // Batched single query â€” no N+1
+    const allExpenses = await db.orm.public.Expense
+        .where((e) => e.propertyId.in(propertyIds))
+        .all();
+
+    const expenses = allExpenses.map((expense) => {
+        const property = propertyMap.get(expense.propertyId)!;
+        return {
+            id: expense.id,
+            amount: expense.amount,
+            date: expense.date,
+            category: expense.category,
+            note: expense.note,
+            createdAt: expense.createdAt,
+            property: {
+                id: property.id,
+                name: property.name,
+            },
+        };
+    });
 expenses.sort((a, b) => {
     const dateDifference =
         new Date(b.date).getTime() -
@@ -131,7 +135,7 @@ export async function POST(request:Request) {
         entityId: String(expense.id),
         action: "CREATED",
         title: "Expense Added",
-        description: `₹${amount.toLocaleString("en-IN")} expense recorded for ${property.name} (${body.category}).`,
+        description: `Ã¢â€šÂ¹${amount.toLocaleString("en-IN")} expense recorded for ${property.name} (${body.category}).`,
         href: `/expenses?highlight=expense-${expense.id}`,
     });
 

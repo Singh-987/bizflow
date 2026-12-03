@@ -4,6 +4,7 @@ import AppShell from "@/components/layout/AppShell";
 import { authclient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { isDemoUser } from "@/lib/demoGuard";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -38,7 +39,7 @@ export default function SettingsPage() {
     "success" | "error" | ""
   >("");
   const [revokingSessions, setRevokingSessions] = useState(false);
-
+  const demoMode = isDemoUser(user?.email)
   useEffect(() => {
     let cancelled = false;
 
@@ -84,6 +85,11 @@ export default function SettingsPage() {
   }, [router]);
 
   const handlePasswordChange = async () => {
+    if (demoMode) {
+      setPasswordMessage("Changing password is disabled in the live demo.");
+      setPasswordMessageType("error");
+      return;
+    }
     setPasswordMessage("");
     setPasswordMessageType("");
 
@@ -165,6 +171,11 @@ export default function SettingsPage() {
   };
 
   const handleRevokeOtherSessions = async () => {
+    if (demoMode) {
+      setSessionMessage("Signing out sessions is disabled in the live demo.");
+      setSessionMessageType("error");
+      return;
+    }
     setSessionMessage("");
     setSessionMessageType("");
     setRevokingSessions(true);
@@ -260,14 +271,20 @@ export default function SettingsPage() {
 
                 <button
                   type="button"
+                  disabled={demoMode}
                   onClick={() => {
+                    if (demoMode) return;
                     setShowPasswordForm(!showPasswordForm);
                     setPasswordMessage("");
                     setPasswordMessageType("");
                   }}
-                  className="w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
-                  {showPasswordForm ? "Cancel" : "Change Password"}
+                  {demoMode
+                    ? "Disabled in Demo"
+                    : showPasswordForm
+                      ? "Cancel"
+                      : "Change Password"}
                 </button>
               </div>
 
@@ -482,10 +499,12 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleRevokeOtherSessions}
-              disabled={revokingSessions}
+              disabled={revokingSessions || demoMode}
               className="flex items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
             >
-              {revokingSessions ? (
+              {demoMode ? (
+                "Disabled in Demo"
+              ) : revokingSessions ? (
                 <>
                   <svg className="h-4 w-4 animate-spin text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
