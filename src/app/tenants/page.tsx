@@ -496,9 +496,6 @@ export default function Tenants() {
                         <h3 className="break-words text-lg font-semibold text-gray-900 dark:text-white">
                           {tenant.name}
                         </h3>
-                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                          Tenant ID: {tenant.id}
-                        </p>
                       </div>
 
                       <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">

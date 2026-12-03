@@ -331,9 +331,6 @@ export default function Unit({
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
             Manage the units, rental amounts, and occupancy status for this property.
           </p>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            Property ID: {propertyId ?? "Loading..."}
-          </p>
         </header>
 
         {/* Add / Edit Form */}

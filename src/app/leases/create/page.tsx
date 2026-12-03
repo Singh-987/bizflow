@@ -317,8 +317,8 @@ function CreateLeaseContent() {
   const selectedUnit = units.find((u) => u.id === Number(unitId));
 
   return (
-    <AppShell>
-      <div className="mx-auto w-full max-w-5xl p-4 sm:p-6 lg:p-8">
+  <AppShell>
+    <main className="mx-auto w-full max-w-6xl space-y-6">
         <div className="mb-8">
           <button
             type="button"
@@ -550,7 +550,7 @@ function CreateLeaseContent() {
             )}
           </button>
         </div>
-      </div>
+      </main>
     </AppShell>
   );
 }

@@ -482,9 +482,6 @@ export default function PropertiesClient() {
                       <p className="mt-1 break-words text-sm leading-6 text-gray-600 dark:text-gray-400">
                         {property.address}
                       </p>
-                      <p className="mt-2 text-xs text-gray-400">
-                        Property ID: {property.id}
-                      </p>
                     </div>
 
                     <div className="flex shrink-0 flex-wrap gap-2">
@@ -582,11 +579,6 @@ export default function PropertiesClient() {
                 <p className="mt-1 break-words text-sm text-gray-600 dark:text-gray-400">
                   {property.address}
                 </p>
-
-                <p className="mt-2 text-xs text-gray-400">
-                  Property ID: {property.id}
-                </p>
-
                 <button
                   type="button"
                   disabled={loading}

@@ -12,6 +12,18 @@ export type ElectricityBillRecord = {
   perUnitCharge: number | string;
   electricityBill: number | string;
 };
+function formatMonthLabel(monthStr: string): string {
+  if (!monthStr) return "-";
+  const [year, monthPart] = monthStr.split("-");
+  const monthIndex = Number(monthPart) - 1;
+  if (!year || Number.isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+    return monthStr;
+  }
+  return new Date(Number(year), monthIndex, 1).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+  });
+}
 
 export default function ElectricityBillHistory({
   leaseId,
@@ -124,7 +136,7 @@ export default function ElectricityBillHistory({
                 >
                   <td className="py-3 pr-3">
                     <span className="font-semibold text-slate-900 dark:text-white">
-                      {bill.month}
+                      {formatMonthLabel(bill.month)}
                     </span>
                     {bill.meterChanged && (
                       <span className="ml-2 inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">

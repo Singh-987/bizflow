@@ -53,6 +53,19 @@ type Payment = {
   note: string | null;
 };
 
+function formatMonthLabel(monthStr: string): string {
+  if (!monthStr) return "-";
+  const [year, monthPart] = monthStr.split("-");
+  const monthIndex = Number(monthPart) - 1;
+  if (!year || Number.isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+    return monthStr;
+  }
+  return new Date(Number(year), monthIndex, 1).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export default function UnitDetails({
   params,
   searchParams,
@@ -87,7 +100,6 @@ export default function UnitDetails({
     });
   }, [searchParams]);
 
-  // Parallelized Data Loading (Eliminates the 4-step waterfall)
   useEffect(() => {
     let cancelled = false;
 
@@ -251,7 +263,7 @@ export default function UnitDetails({
             {selectedLease ? (
               <div className="mt-3 space-y-1.5 text-sm text-amber-900 dark:text-amber-200">
                 <p><span className="font-medium">Tenant:</span> {selectedLease.tenant.name}</p>
-                <p><span className="font-medium">Rent Month:</span> {rentMonth}</p>
+                <p><span className="font-medium">Rent Month:</span> {formatMonthLabel(rentMonth)}</p>
                 <p><span className="font-medium">Monthly Rent:</span> ₹{Number(selectedLease.rent).toLocaleString("en-IN")}</p>
                 <p><span className="font-medium">Amount Outstanding:</span> ₹{rentBalance.toLocaleString("en-IN")}</p>
                 <p><span className="font-medium">Due Date:</span> {rentDueDate ? formatDate(rentDueDate) : "N/A"}</p>
@@ -274,7 +286,7 @@ export default function UnitDetails({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
-                Property #{unit.propertyId}
+                Unit Overview
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">
                 Unit {unit.number}
@@ -540,7 +552,9 @@ export default function UnitDetails({
                       <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-5">
                         <div>
                           <p className="text-xs text-gray-400">Billing Month</p>
-                          <p className="font-semibold text-gray-900 dark:text-white">{bill.month}</p>
+                          <p className="font-semibold text-gray-900 dark:text-white">
+                            {formatMonthLabel(bill.month)}
+                          </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-400">Meter Reading</p>
@@ -618,8 +632,18 @@ export default function UnitDetails({
                     </div>
 
                     <div className="mt-2 grid gap-1 text-sm text-gray-600 sm:grid-cols-2 dark:text-gray-400">
-                      <p>Billing Month: <span className="font-medium text-gray-800 dark:text-gray-200">{payment.month}</span></p>
-                      <p>Date Paid: <span className="font-medium text-gray-800 dark:text-gray-200">{formatDate(payment.paidOn)}</span></p>
+                      <p>
+                        Billing Month:{" "}
+                        <span className="font-medium text-gray-800 dark:text-gray-200">
+                          {formatMonthLabel(payment.month)}
+                        </span>
+                      </p>
+                      <p>
+                        Date Paid:{" "}
+                        <span className="font-medium text-gray-800 dark:text-gray-200">
+                          {formatDate(payment.paidOn)}
+                        </span>
+                      </p>
                     </div>
 
                     {payment.note && (

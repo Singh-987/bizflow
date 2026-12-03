@@ -140,7 +140,7 @@ export default function PaymentForm({
     "block text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400";
 
   return (
-    <div className="w-full">
+    <div className={showPayment ? "w-full" : "inline-block"}>
       {!embedded && !showPayment && (
         <button
           type="button"

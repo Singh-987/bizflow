@@ -10,6 +10,18 @@ import { redirect } from "next/navigation";
 
 const formatCurrency = (amount: number | string | null | undefined) =>
   `₹${Number(amount ?? 0).toLocaleString("en-IN")}`;
+const formatMonthLabel = (monthStr: string | null | undefined) => {
+  if (!monthStr) return "-";
+  const [year, monthPart] = monthStr.split("-");
+  const monthIndex = Number(monthPart) - 1;
+  if (!year || Number.isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+    return monthStr;
+  }
+  return new Date(Number(year), monthIndex, 1).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+  });
+};
 
 const getPaymentTypeBadge = (type: string) => {
   switch (type?.toUpperCase()) {
@@ -169,7 +181,7 @@ export default async function PaymentsPage({
                   <div>
                     <span className="text-slate-400">For Month: </span>
                     <span className="font-medium text-slate-800 dark:text-slate-200">
-                      {item.payment?.month || "-"}
+                      {formatMonthLabel(item.payment?.month)}
                     </span>
                   </div>
 

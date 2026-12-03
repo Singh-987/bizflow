@@ -83,8 +83,8 @@ export default async function LeasesPage({
   }
 
   return (
-    <AppShell>
-      <div>
+  <AppShell>
+    <main className="mx-auto w-full max-w-6xl space-y-6">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -252,7 +252,7 @@ export default async function LeasesPage({
               ))}
           </div>
         )}
-      </div>
+      </main>
     </AppShell>
   );
 }

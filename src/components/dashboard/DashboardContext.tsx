@@ -35,7 +35,24 @@ export default function DashboardContent() {
     }
   };
 
-  // 1. Initial Dashboard Data Load (Parallelized without N+1 waterfall)
+  const formatShortMonth = (monthString: string | null | undefined) => {
+    if (!monthString) return "-";
+    try {
+      const [year, m] = monthString.split("-");
+      const monthIndex = Number(m) - 1;
+      if (!year || Number.isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+        return monthString;
+      }
+      return new Date(Number(year), monthIndex, 1).toLocaleDateString("en-IN", {
+        month: "short",
+        year: "numeric",
+      });
+    } catch {
+      return monthString;
+    }
+  };
+
+  // 1. Initial Dashboard Data Load
   useEffect(() => {
     let cancelled = false;
 
@@ -69,7 +86,6 @@ export default function DashboardContent() {
         setLeases(Array.isArray(leasesData) ? leasesData : []);
         setPayments(Array.isArray(paymentsData) ? paymentsData : []);
 
-        // Load units for all properties in parallel rather than serial for-loop
         if (Array.isArray(propsData) && propsData.length > 0) {
           const unitResponses = await Promise.all(
             propsData.map((p) =>
@@ -141,7 +157,6 @@ export default function DashboardContent() {
     };
   }, [month]);
 
-  // Derived state calculations
   const totalProperties = properties.length;
   const totalUnits = units.length;
   const occupiedUnits = units.filter((u) => u.status === "OCCUPIED").length;
@@ -149,7 +164,6 @@ export default function DashboardContent() {
   const occupancyRate =
     totalUnits > 0 ? Math.round((occupiedUnits / totalUnits) * 100) : 0;
 
-  const totalTenants = tenants.length;
   const activeLeases = leases.filter((lease) => lease.status === "ACTIVE").length;
   const collectionRate =
     financials && financials.totalDue > 0
@@ -176,7 +190,7 @@ export default function DashboardContent() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       {dataError && (
         <p
           role="alert"
@@ -243,7 +257,7 @@ export default function DashboardContent() {
         </div>
       </section>
 
-      {/* Contextual Monthly Financial Section with Dedicated Month Picker */}
+      {/* Contextual Monthly Financial Section */}
       <section
         ref={financialSectionRef}
         className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
@@ -449,7 +463,7 @@ export default function DashboardContent() {
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Target Month</p>
                   <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
-                    {item.payment?.month || "-"}
+                    {formatShortMonth(item.payment?.month)}
                   </p>
                 </div>
                 <div>

@@ -57,6 +57,17 @@ const formatCurrency = (amount: number | null | undefined) =>
   `₹${(Number(amount) || 0).toLocaleString("en-IN", {
     maximumFractionDigits: 2,
   })}`;
+const formatMonthLabel = (monthStr: string) => {
+  const [year, monthPart] = monthStr.split("-");
+  const monthIndex = Number(monthPart) - 1;
+  if (!year || Number.isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+    return monthStr;
+  }
+  return new Date(Number(year), monthIndex, 1).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+  });
+};
 
 const inputClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:ring-blue-900";
@@ -233,7 +244,7 @@ export default function Financials() {
 
   return (
     <AppShell>
-      <main className="mx-auto w-full max-w-7xl space-y-8">
+      <main className="mx-auto w-full max-w-6xl space-y-8">
         {/* Page heading */}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -321,7 +332,7 @@ export default function Financials() {
             <section>
               <div className="mb-4">
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                  Monthly Overview ({financialsData.month})
+                  Monthly Overview ({formatMonthLabel(financialsData.month)})
                 </h2>
               </div>
 
@@ -358,7 +369,7 @@ export default function Financials() {
 
               {financialsData.unitDetails.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  No active unit financial records found for {financialsData.month}.
+                  No active unit financial records found for {formatMonthLabel(financialsData.month)}.
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -429,12 +440,12 @@ export default function Financials() {
                           <td className="px-4 py-3 text-center">
                             <span
                               className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${unit.status.toUpperCase() === "PAID"
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
-                                  : unit.status.toUpperCase() === "PARTIAL"
-                                    ? "bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
-                                    : unit.status.toUpperCase() === "OVERDUE"
-                                      ? "bg-red-50 text-red-700 border border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
-                                      : "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+                                : unit.status.toUpperCase() === "PARTIAL"
+                                  ? "bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+                                  : unit.status.toUpperCase() === "OVERDUE"
+                                    ? "bg-red-50 text-red-700 border border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+                                    : "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
                                 }`}
                             >
                               {unit.status}
@@ -455,7 +466,7 @@ export default function Financials() {
                   Payment Details
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Transactions logged for {financialsData.month}.
+                  Transactions logged for {formatMonthLabel(financialsData.month)}.
                 </p>
               </div>
 
@@ -517,7 +528,7 @@ export default function Financials() {
                           <div>
                             <span className="text-slate-400">For Month:</span>{" "}
                             <span className="font-medium text-slate-800 dark:text-slate-200">
-                              {payment.month}
+                              {formatMonthLabel(payment.month)}
                             </span>
                           </div>
                           <div>

@@ -13,6 +13,18 @@ const getTypeBadge = (type: string) => {
       return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800";
   }
 };
+function formatMonthLabel(monthStr: string | null | undefined): string {
+  if (!monthStr) return "-";
+  const [year, monthPart] = monthStr.split("-");
+  const monthIndex = Number(monthPart) - 1;
+  if (!year || Number.isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+    return monthStr;
+  }
+  return new Date(Number(year), monthIndex, 1).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+  });
+}
 
 export default function PaymentHistory({
   payments = [],
@@ -84,9 +96,9 @@ export default function PaymentHistory({
                       >
                         {item.payment?.paymentType || "PAYMENT"}
                       </span>
-                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                        {item.payment?.month || "-"}
-                      </span>
+                     <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+  {formatMonthLabel(item.payment?.month)}
+</span>
                     </div>
 
                     {item.payment?.note && (
