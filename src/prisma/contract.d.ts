@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'8643aa1eb1b35dbb6efa3f9ab79ebd8dc8d2fcd6ab335f0a5f73e9658053e731'>;
+  StorageHashBase<'86f2cef60d877a119effc5edfdb20ff0ddf23d14149d42531f84a05f327e0143'>;
 export type ExecutionHash =
   ExecutionHashBase<'15d7d74a1547c967d70bf683c7cd3da3489924d7eba1ea48572bef1122f2a2b0'>;
 export type ProfileHash =
@@ -274,6 +274,7 @@ export type FieldOutputTypes = {
       readonly currentReading: CodecTypes['pg/int4@1']['output'];
       readonly electricityBill: CodecTypes['pg/int4@1']['output'];
       readonly leaseId: CodecTypes['pg/int4@1']['output'];
+      readonly unitId: CodecTypes['pg/int4@1']['output'] | null;
       readonly meterChanged: CodecTypes['pg/bool@1']['output'];
       readonly month: CodecTypes['pg/text@1']['output'];
       readonly perUnitCharge: CodecTypes['pg/int4@1']['output'];
@@ -295,9 +296,29 @@ export type FieldOutputTypes = {
       readonly agreementStartsOn: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly rent: CodecTypes['pg/int4@1']['output'];
       readonly securityDeposit: CodecTypes['pg/int4@1']['output'];
+      readonly openingRentDue: CodecTypes['pg/float8@1']['output'];
+      readonly openingElectricityDue: CodecTypes['pg/float8@1']['output'];
       readonly status: CodecTypes['pg/text@1']['output'];
       readonly tenantId: CodecTypes['pg/int4@1']['output'];
       readonly unitId: CodecTypes['pg/int4@1']['output'];
+    };
+    readonly LeaseMember: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly leaseId: CodecTypes['pg/int4@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'];
+      readonly relationship: CodecTypes['pg/text@1']['output'] | null;
+      readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly govtId: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly LeaseRentChange: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly leaseId: CodecTypes['pg/int4@1']['output'];
+      readonly oldRent: CodecTypes['pg/float8@1']['output'];
+      readonly newRent: CodecTypes['pg/float8@1']['output'];
+      readonly effectiveMonth: CodecTypes['pg/text@1']['output'];
+      readonly note: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
     readonly NotificationRead: {
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -317,6 +338,8 @@ export type FieldOutputTypes = {
       readonly note: CodecTypes['pg/text@1']['output'] | null;
       readonly paidOn: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly paymentType: CodecTypes['pg/text@1']['output'];
+      readonly billingPeriodStart: CodecTypes['pg/text@1']['output'] | null;
+      readonly billingPeriodEnd: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly Property: {
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -325,6 +348,14 @@ export type FieldOutputTypes = {
       readonly userId: CodecTypes['pg/text@1']['output'];
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
       readonly isArchived: CodecTypes['pg/bool@1']['output'];
+    };
+    readonly RentAdjustment: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly leaseId: CodecTypes['pg/int4@1']['output'];
+      readonly month: CodecTypes['pg/text@1']['output'];
+      readonly amount: CodecTypes['pg/float8@1']['output'];
+      readonly reason: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
     readonly Session: {
       readonly id: CodecTypes['pg/text@1']['output'];
@@ -353,6 +384,7 @@ export type FieldOutputTypes = {
       readonly rent: CodecTypes['pg/int4@1']['output'];
       readonly status: CodecTypes['pg/text@1']['output'];
       readonly _type: CodecTypes['pg/text@1']['output'];
+      readonly initialMeterReading: CodecTypes['pg/float8@1']['output'] | null;
     };
     readonly User: {
       readonly id: CodecTypes['pg/text@1']['output'];
@@ -408,6 +440,7 @@ export type FieldInputTypes = {
       readonly currentReading: CodecTypes['pg/int4@1']['input'];
       readonly electricityBill: CodecTypes['pg/int4@1']['input'];
       readonly leaseId: CodecTypes['pg/int4@1']['input'];
+      readonly unitId: CodecTypes['pg/int4@1']['input'] | null;
       readonly meterChanged: CodecTypes['pg/bool@1']['input'];
       readonly month: CodecTypes['pg/text@1']['input'];
       readonly perUnitCharge: CodecTypes['pg/int4@1']['input'];
@@ -429,9 +462,29 @@ export type FieldInputTypes = {
       readonly agreementStartsOn: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly rent: CodecTypes['pg/int4@1']['input'];
       readonly securityDeposit: CodecTypes['pg/int4@1']['input'];
+      readonly openingRentDue: CodecTypes['pg/float8@1']['input'];
+      readonly openingElectricityDue: CodecTypes['pg/float8@1']['input'];
       readonly status: CodecTypes['pg/text@1']['input'];
       readonly tenantId: CodecTypes['pg/int4@1']['input'];
       readonly unitId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly LeaseMember: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly leaseId: CodecTypes['pg/int4@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'];
+      readonly relationship: CodecTypes['pg/text@1']['input'] | null;
+      readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly govtId: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly LeaseRentChange: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly leaseId: CodecTypes['pg/int4@1']['input'];
+      readonly oldRent: CodecTypes['pg/float8@1']['input'];
+      readonly newRent: CodecTypes['pg/float8@1']['input'];
+      readonly effectiveMonth: CodecTypes['pg/text@1']['input'];
+      readonly note: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly NotificationRead: {
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -451,6 +504,8 @@ export type FieldInputTypes = {
       readonly note: CodecTypes['pg/text@1']['input'] | null;
       readonly paidOn: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly paymentType: CodecTypes['pg/text@1']['input'];
+      readonly billingPeriodStart: CodecTypes['pg/text@1']['input'] | null;
+      readonly billingPeriodEnd: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly Property: {
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -459,6 +514,14 @@ export type FieldInputTypes = {
       readonly userId: CodecTypes['pg/text@1']['input'];
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
       readonly isArchived: CodecTypes['pg/bool@1']['input'];
+    };
+    readonly RentAdjustment: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly leaseId: CodecTypes['pg/int4@1']['input'];
+      readonly month: CodecTypes['pg/text@1']['input'];
+      readonly amount: CodecTypes['pg/float8@1']['input'];
+      readonly reason: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly Session: {
       readonly id: CodecTypes['pg/text@1']['input'];
@@ -487,6 +550,7 @@ export type FieldInputTypes = {
       readonly rent: CodecTypes['pg/int4@1']['input'];
       readonly status: CodecTypes['pg/text@1']['input'];
       readonly _type: CodecTypes['pg/text@1']['input'];
+      readonly initialMeterReading: CodecTypes['pg/float8@1']['input'] | null;
     };
     readonly User: {
       readonly id: CodecTypes['pg/text@1']['input'];
@@ -546,6 +610,7 @@ export type StorageColumnTypes = {
       readonly month: CodecTypes['pg/text@1']['output'];
       readonly perUnitCharge: CodecTypes['pg/int4@1']['output'];
       readonly previousReading: CodecTypes['pg/int4@1']['output'];
+      readonly unitId: CodecTypes['pg/int4@1']['output'] | null;
       readonly unitsUsed: CodecTypes['pg/int4@1']['output'];
     };
     readonly expense: {
@@ -561,11 +626,31 @@ export type StorageColumnTypes = {
       readonly agreementEndsOn: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly agreementStartsOn: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly openingElectricityDue: CodecTypes['pg/float8@1']['output'];
+      readonly openingRentDue: CodecTypes['pg/float8@1']['output'];
       readonly rent: CodecTypes['pg/int4@1']['output'];
       readonly securityDeposit: CodecTypes['pg/int4@1']['output'];
       readonly status: CodecTypes['pg/text@1']['output'];
       readonly tenantId: CodecTypes['pg/int4@1']['output'];
       readonly unitId: CodecTypes['pg/int4@1']['output'];
+    };
+    readonly leaseMember: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly govtId: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly leaseId: CodecTypes['pg/int4@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'];
+      readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly relationship: CodecTypes['pg/text@1']['output'] | null;
+    };
+    readonly leaseRentChange: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly effectiveMonth: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly leaseId: CodecTypes['pg/int4@1']['output'];
+      readonly newRent: CodecTypes['pg/float8@1']['output'];
+      readonly note: CodecTypes['pg/text@1']['output'] | null;
+      readonly oldRent: CodecTypes['pg/float8@1']['output'];
     };
     readonly notificationRead: {
       readonly activityId: CodecTypes['pg/text@1']['output'];
@@ -575,6 +660,8 @@ export type StorageColumnTypes = {
     };
     readonly payment: {
       readonly amount: CodecTypes['pg/int4@1']['output'];
+      readonly billingPeriodEnd: CodecTypes['pg/text@1']['output'] | null;
+      readonly billingPeriodStart: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly editNotes: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -593,6 +680,14 @@ export type StorageColumnTypes = {
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
       readonly userId: CodecTypes['pg/text@1']['output'];
+    };
+    readonly rentAdjustment: {
+      readonly amount: CodecTypes['pg/float8@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly leaseId: CodecTypes['pg/int4@1']['output'];
+      readonly month: CodecTypes['pg/text@1']['output'];
+      readonly reason: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly session: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -616,6 +711,7 @@ export type StorageColumnTypes = {
     };
     readonly unit: {
       readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly initialMeterReading: CodecTypes['pg/float8@1']['output'] | null;
       readonly number: CodecTypes['pg/int4@1']['output'];
       readonly propertyId: CodecTypes['pg/int4@1']['output'];
       readonly rent: CodecTypes['pg/int4@1']['output'];
@@ -680,6 +776,7 @@ export type StorageColumnInputTypes = {
       readonly month: CodecTypes['pg/text@1']['input'];
       readonly perUnitCharge: CodecTypes['pg/int4@1']['input'];
       readonly previousReading: CodecTypes['pg/int4@1']['input'];
+      readonly unitId: CodecTypes['pg/int4@1']['input'] | null;
       readonly unitsUsed: CodecTypes['pg/int4@1']['input'];
     };
     readonly expense: {
@@ -695,11 +792,31 @@ export type StorageColumnInputTypes = {
       readonly agreementEndsOn: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly agreementStartsOn: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly openingElectricityDue: CodecTypes['pg/float8@1']['input'];
+      readonly openingRentDue: CodecTypes['pg/float8@1']['input'];
       readonly rent: CodecTypes['pg/int4@1']['input'];
       readonly securityDeposit: CodecTypes['pg/int4@1']['input'];
       readonly status: CodecTypes['pg/text@1']['input'];
       readonly tenantId: CodecTypes['pg/int4@1']['input'];
       readonly unitId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly leaseMember: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly govtId: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly leaseId: CodecTypes['pg/int4@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'];
+      readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly relationship: CodecTypes['pg/text@1']['input'] | null;
+    };
+    readonly leaseRentChange: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly effectiveMonth: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly leaseId: CodecTypes['pg/int4@1']['input'];
+      readonly newRent: CodecTypes['pg/float8@1']['input'];
+      readonly note: CodecTypes['pg/text@1']['input'] | null;
+      readonly oldRent: CodecTypes['pg/float8@1']['input'];
     };
     readonly notificationRead: {
       readonly activityId: CodecTypes['pg/text@1']['input'];
@@ -709,6 +826,8 @@ export type StorageColumnInputTypes = {
     };
     readonly payment: {
       readonly amount: CodecTypes['pg/int4@1']['input'];
+      readonly billingPeriodEnd: CodecTypes['pg/text@1']['input'] | null;
+      readonly billingPeriodStart: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly editNotes: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -727,6 +846,14 @@ export type StorageColumnInputTypes = {
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
       readonly userId: CodecTypes['pg/text@1']['input'];
+    };
+    readonly rentAdjustment: {
+      readonly amount: CodecTypes['pg/float8@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly leaseId: CodecTypes['pg/int4@1']['input'];
+      readonly month: CodecTypes['pg/text@1']['input'];
+      readonly reason: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly session: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -750,6 +877,7 @@ export type StorageColumnInputTypes = {
     };
     readonly unit: {
       readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly initialMeterReading: CodecTypes['pg/float8@1']['input'] | null;
       readonly number: CodecTypes['pg/int4@1']['input'];
       readonly propertyId: CodecTypes['pg/int4@1']['input'];
       readonly rent: CodecTypes['pg/int4@1']['input'];
@@ -1014,6 +1142,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                 };
+                readonly unitId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
                 readonly meterChanged: {
                   readonly nativeType: 'bool';
                   readonly codecId: 'pg/bool@1';
@@ -1061,6 +1194,12 @@ type ContractBase = Omit<
                   readonly columns: readonly ['leaseId'];
                   readonly unique: false;
                 },
+                {
+                  readonly name: 'electricityReading_unitId_idx_be785412';
+                  readonly prefix: 'electricityReading_unitId_idx';
+                  readonly columns: readonly ['unitId'];
+                  readonly unique: false;
+                },
               ];
               foreignKeys: readonly [
                 {
@@ -1075,6 +1214,19 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'electricityReading_leaseId_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'electricityReading';
+                    readonly columns: readonly ['unitId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'unit';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'electricityReading_unitId_fkey';
                 },
               ];
             };
@@ -1178,6 +1330,24 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                 };
+                readonly openingRentDue: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0>;
+                  };
+                };
+                readonly openingElectricityDue: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0>;
+                  };
+                };
                 readonly status: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -1236,6 +1406,147 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'lease_unitId_fkey';
+                },
+              ];
+            };
+            readonly leaseMember: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly leaseId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly name: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly relationship: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly phone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly govtId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id']; readonly name: 'leaseMember_pkey' };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'leaseMember_leaseId_idx_f789d0e1';
+                  readonly prefix: 'leaseMember_leaseId_idx';
+                  readonly columns: readonly ['leaseId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'leaseMember';
+                    readonly columns: readonly ['leaseId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lease';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'leaseMember_leaseId_fkey';
+                },
+              ];
+            };
+            readonly leaseRentChange: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly leaseId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly oldRent: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                };
+                readonly newRent: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                };
+                readonly effectiveMonth: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly note: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: {
+                readonly columns: readonly ['id'];
+                readonly name: 'leaseRentChange_pkey';
+              };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'leaseRentChange_leaseId_idx_f789d0e1';
+                  readonly prefix: 'leaseRentChange_leaseId_idx';
+                  readonly columns: readonly ['leaseId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'leaseRentChange';
+                    readonly columns: readonly ['leaseId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lease';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'leaseRentChange_leaseId_fkey';
                 },
               ];
             };
@@ -1367,6 +1678,16 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'pg/text@1', 'RENT'>;
                   };
                 };
+                readonly billingPeriodStart: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly billingPeriodEnd: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'payment_pkey' };
               uniques: readonly [];
@@ -1458,6 +1779,73 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'property_userId_fkey';
+                },
+              ];
+            };
+            readonly rentAdjustment: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly leaseId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly month: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly amount: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                };
+                readonly reason: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: {
+                readonly columns: readonly ['id'];
+                readonly name: 'rentAdjustment_pkey';
+              };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'rentAdjustment_leaseId_idx_f789d0e1';
+                  readonly prefix: 'rentAdjustment_leaseId_idx';
+                  readonly columns: readonly ['leaseId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rentAdjustment';
+                    readonly columns: readonly ['leaseId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lease';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rentAdjustment_leaseId_fkey';
                 },
               ];
             };
@@ -1641,6 +2029,15 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
+                readonly initialMeterReading: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0>;
+                  };
+                };
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'unit_pkey' };
               uniques: readonly [];
@@ -1785,6 +2182,18 @@ type ContractBase = Omit<
     readonly property: { readonly namespace: 'public' & NamespaceId; readonly model: 'Property' };
     readonly unit: { readonly namespace: 'public' & NamespaceId; readonly model: 'Unit' };
     readonly lease: { readonly namespace: 'public' & NamespaceId; readonly model: 'Lease' };
+    readonly leaseMember: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LeaseMember';
+    };
+    readonly leaseRentChange: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LeaseRentChange';
+    };
+    readonly rentAdjustment: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RentAdjustment';
+    };
     readonly electricityReading: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ElectricityReading';
@@ -2000,6 +2409,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly unitId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly meterChanged: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
@@ -2033,6 +2446,14 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly unit: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Unit' };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['unitId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'electricityReading';
@@ -2043,6 +2464,7 @@ type ContractBase = Omit<
                 readonly currentReading: { readonly column: 'currentReading' };
                 readonly electricityBill: { readonly column: 'electricityBill' };
                 readonly leaseId: { readonly column: 'leaseId' };
+                readonly unitId: { readonly column: 'unitId' };
                 readonly meterChanged: { readonly column: 'meterChanged' };
                 readonly month: { readonly column: 'month' };
                 readonly perUnitCharge: { readonly column: 'perUnitCharge' };
@@ -2140,6 +2562,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly openingRentDue: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly openingElectricityDue: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
               readonly status: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2165,10 +2595,43 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['leaseId'];
                 };
               };
+              readonly members: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LeaseMember';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['leaseId'];
+                };
+              };
               readonly payments: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['leaseId'];
+                };
+              };
+              readonly rentAdjustments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RentAdjustment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['leaseId'];
+                };
+              };
+              readonly rentChanges: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LeaseRentChange';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -2205,9 +2668,133 @@ type ContractBase = Omit<
                 readonly agreementStartsOn: { readonly column: 'agreementStartsOn' };
                 readonly rent: { readonly column: 'rent' };
                 readonly securityDeposit: { readonly column: 'securityDeposit' };
+                readonly openingRentDue: { readonly column: 'openingRentDue' };
+                readonly openingElectricityDue: { readonly column: 'openingElectricityDue' };
                 readonly status: { readonly column: 'status' };
                 readonly tenantId: { readonly column: 'tenantId' };
                 readonly unitId: { readonly column: 'unitId' };
+              };
+            };
+          };
+          readonly LeaseMember: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly leaseId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly relationship: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly phone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly govtId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly lease: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Lease';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['leaseId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'leaseMember';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly leaseId: { readonly column: 'leaseId' };
+                readonly name: { readonly column: 'name' };
+                readonly relationship: { readonly column: 'relationship' };
+                readonly phone: { readonly column: 'phone' };
+                readonly govtId: { readonly column: 'govtId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+              };
+            };
+          };
+          readonly LeaseRentChange: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly leaseId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly oldRent: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly newRent: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly effectiveMonth: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly note: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly lease: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Lease';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['leaseId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'leaseRentChange';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly leaseId: { readonly column: 'leaseId' };
+                readonly oldRent: { readonly column: 'oldRent' };
+                readonly newRent: { readonly column: 'newRent' };
+                readonly effectiveMonth: { readonly column: 'effectiveMonth' };
+                readonly note: { readonly column: 'note' };
+                readonly createdAt: { readonly column: 'createdAt' };
               };
             };
           };
@@ -2309,6 +2896,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly billingPeriodStart: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly billingPeriodEnd: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: {
               readonly lease: {
@@ -2338,6 +2933,8 @@ type ContractBase = Omit<
                 readonly note: { readonly column: 'note' };
                 readonly paidOn: { readonly column: 'paidOn' };
                 readonly paymentType: { readonly column: 'type' };
+                readonly billingPeriodStart: { readonly column: 'billingPeriodStart' };
+                readonly billingPeriodEnd: { readonly column: 'billingPeriodEnd' };
               };
             };
           };
@@ -2407,6 +3004,62 @@ type ContractBase = Omit<
                 readonly userId: { readonly column: 'userId' };
                 readonly notes: { readonly column: 'notes' };
                 readonly isArchived: { readonly column: 'isArchived' };
+              };
+            };
+          };
+          readonly RentAdjustment: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly leaseId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly month: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly amount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly reason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly lease: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Lease';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['leaseId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rentAdjustment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly leaseId: { readonly column: 'leaseId' };
+                readonly month: { readonly column: 'month' };
+                readonly amount: { readonly column: 'amount' };
+                readonly reason: { readonly column: 'reason' };
+                readonly createdAt: { readonly column: 'createdAt' };
               };
             };
           };
@@ -2576,8 +3229,23 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly initialMeterReading: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
             };
             readonly relations: {
+              readonly electricityReadings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ElectricityReading';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['unitId'];
+                };
+              };
               readonly leases: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2611,6 +3279,7 @@ type ContractBase = Omit<
                 readonly rent: { readonly column: 'rent' };
                 readonly status: { readonly column: 'status' };
                 readonly _type: { readonly column: 'type' };
+                readonly initialMeterReading: { readonly column: 'initialMeterReading' };
               };
             };
           };

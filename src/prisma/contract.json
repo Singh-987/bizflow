@@ -24,6 +24,14 @@
       "model": "Lease",
       "namespace": "public"
     },
+    "leaseMember": {
+      "model": "LeaseMember",
+      "namespace": "public"
+    },
+    "leaseRentChange": {
+      "model": "LeaseRentChange",
+      "namespace": "public"
+    },
     "notificationRead": {
       "model": "NotificationRead",
       "namespace": "public"
@@ -34,6 +42,10 @@
     },
     "property": {
       "model": "Property",
+      "namespace": "public"
+    },
+    "rentAdjustment": {
+      "model": "RentAdjustment",
       "namespace": "public"
     },
     "session": {
@@ -410,6 +422,13 @@
                   "kind": "scalar"
                 }
               },
+              "unitId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "unitsUsed": {
                 "nullable": false,
                 "type": {
@@ -431,6 +450,21 @@
                 },
                 "to": {
                   "model": "Lease",
+                  "namespace": "public"
+                }
+              },
+              "unit": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "unitId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Unit",
                   "namespace": "public"
                 }
               }
@@ -463,6 +497,9 @@
                 },
                 "previousReading": {
                   "column": "previousReading"
+                },
+                "unitId": {
+                  "column": "unitId"
                 },
                 "unitsUsed": {
                   "column": "unitsUsed"
@@ -592,6 +629,20 @@
                   "kind": "scalar"
                 }
               },
+              "openingElectricityDue": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "openingRentDue": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
               "rent": {
                 "nullable": false,
                 "type": {
@@ -644,6 +695,21 @@
                   "namespace": "public"
                 }
               },
+              "members": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "LeaseMember",
+                  "namespace": "public"
+                }
+              },
               "payments": {
                 "cardinality": "1:N",
                 "on": {
@@ -656,6 +722,36 @@
                 },
                 "to": {
                   "model": "Payment",
+                  "namespace": "public"
+                }
+              },
+              "rentAdjustments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "RentAdjustment",
+                  "namespace": "public"
+                }
+              },
+              "rentChanges": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "LeaseRentChange",
                   "namespace": "public"
                 }
               },
@@ -701,6 +797,12 @@
                 "id": {
                   "column": "id"
                 },
+                "openingElectricityDue": {
+                  "column": "openingElectricityDue"
+                },
+                "openingRentDue": {
+                  "column": "openingRentDue"
+                },
                 "rent": {
                   "column": "rent"
                 },
@@ -719,6 +821,200 @@
               },
               "namespaceId": "public",
               "table": "lease"
+            }
+          },
+          "LeaseMember": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "govtId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "relationship": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "lease": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "govtId": {
+                  "column": "govtId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "phone": {
+                  "column": "phone"
+                },
+                "relationship": {
+                  "column": "relationship"
+                }
+              },
+              "namespaceId": "public",
+              "table": "leaseMember"
+            }
+          },
+          "LeaseRentChange": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "effectiveMonth": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "newRent": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "oldRent": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "lease": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "effectiveMonth": {
+                  "column": "effectiveMonth"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "newRent": {
+                  "column": "newRent"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "oldRent": {
+                  "column": "oldRent"
+                }
+              },
+              "namespaceId": "public",
+              "table": "leaseRentChange"
             }
           },
           "NotificationRead": {
@@ -794,6 +1090,20 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "billingPeriodEnd": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "billingPeriodStart": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -889,6 +1199,12 @@
               "fields": {
                 "amount": {
                   "column": "amount"
+                },
+                "billingPeriodEnd": {
+                  "column": "billingPeriodEnd"
+                },
+                "billingPeriodStart": {
+                  "column": "billingPeriodStart"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -1040,6 +1356,93 @@
               },
               "namespaceId": "public",
               "table": "property"
+            }
+          },
+          "RentAdjustment": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "month": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "lease": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "month": {
+                  "column": "month"
+                },
+                "reason": {
+                  "column": "reason"
+                }
+              },
+              "namespaceId": "public",
+              "table": "rentAdjustment"
             }
           },
           "Session": {
@@ -1287,6 +1690,13 @@
                   "kind": "scalar"
                 }
               },
+              "initialMeterReading": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
               "number": {
                 "nullable": false,
                 "type": {
@@ -1317,6 +1727,21 @@
               }
             },
             "relations": {
+              "electricityReadings": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "unitId"
+                  ]
+                },
+                "to": {
+                  "model": "ElectricityReading",
+                  "namespace": "public"
+                }
+              },
               "leases": {
                 "cardinality": "1:N",
                 "on": {
@@ -1355,6 +1780,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "initialMeterReading": {
+                  "column": "initialMeterReading"
                 },
                 "number": {
                   "column": "number"
@@ -1909,6 +2337,11 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "unitId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "unitsUsed": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -1933,6 +2366,23 @@
                     "namespaceId": "public",
                     "tableName": "lease"
                   }
+                },
+                {
+                  "name": "electricityReading_unitId_fkey",
+                  "source": {
+                    "columns": [
+                      "unitId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "electricityReading"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "unit"
+                  }
                 }
               ],
               "indexes": [
@@ -1942,6 +2392,14 @@
                   ],
                   "name": "electricityReading_leaseId_idx_f789d0e1",
                   "prefix": "electricityReading_leaseId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "unitId"
+                  ],
+                  "name": "electricityReading_unitId_idx_be785412",
+                  "prefix": "electricityReading_unitId_idx",
                   "unique": false
                 }
               ],
@@ -2066,6 +2524,24 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "openingElectricityDue": {
+                  "codecId": "pg/float8@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "float8",
+                  "nullable": false
+                },
+                "openingRentDue": {
+                  "codecId": "pg/float8@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "float8",
+                  "nullable": false
+                },
                 "rent": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -2156,6 +2632,174 @@
               },
               "uniques": []
             },
+            "leaseMember": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "govtId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "relationship": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "name": "leaseMember_leaseId_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "leaseMember"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lease"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "leaseMember_leaseId_idx_f789d0e1",
+                  "prefix": "leaseMember_leaseId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "leaseMember_pkey"
+              },
+              "uniques": []
+            },
+            "leaseRentChange": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "effectiveMonth": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "newRent": {
+                  "codecId": "pg/float8@1",
+                  "nativeType": "float8",
+                  "nullable": false
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "oldRent": {
+                  "codecId": "pg/float8@1",
+                  "nativeType": "float8",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "name": "leaseRentChange_leaseId_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "leaseRentChange"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lease"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "leaseRentChange_leaseId_idx_f789d0e1",
+                  "prefix": "leaseRentChange_leaseId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "leaseRentChange_pkey"
+              },
+              "uniques": []
+            },
             "notificationRead": {
               "columns": {
                 "activityId": {
@@ -2239,6 +2883,16 @@
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
                   "nullable": false
+                },
+                "billingPeriodEnd": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "billingPeriodStart": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-string@1",
@@ -2417,6 +3071,85 @@
                   "id"
                 ],
                 "name": "property_pkey"
+              },
+              "uniques": []
+            },
+            "rentAdjustment": {
+              "columns": {
+                "amount": {
+                  "codecId": "pg/float8@1",
+                  "nativeType": "float8",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "month": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "name": "rentAdjustment_leaseId_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rentAdjustment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lease"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "rentAdjustment_leaseId_idx_f789d0e1",
+                  "prefix": "rentAdjustment_leaseId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "rentAdjustment_pkey"
               },
               "uniques": []
             },
@@ -2606,6 +3339,15 @@
                   },
                   "nativeType": "int4",
                   "nullable": false
+                },
+                "initialMeterReading": {
+                  "codecId": "pg/float8@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "float8",
+                  "nullable": true
                 },
                 "number": {
                   "codecId": "pg/int4@1",
@@ -2799,7 +3541,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8643aa1eb1b35dbb6efa3f9ab79ebd8dc8d2fcd6ab335f0a5f73e9658053e731"
+    "storageHash": "86f2cef60d877a119effc5edfdb20ff0ddf23d14149d42531f84a05f327e0143"
   },
   "execution": {
     "executionHash": "15d7d74a1547c967d70bf683c7cd3da3489924d7eba1ea48572bef1122f2a2b0",

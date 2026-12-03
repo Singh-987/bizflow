@@ -89,36 +89,84 @@ model Property {
 }
 
 model Unit {
-  id         Int      @id(map: "unit_pkey") @default(autoincrement())
-  number     Int
-  propertyId Int
-  rent       Int
-  status     String
-  _type      String   @map("type")
-  leases     Lease[]
-  property   Property @relation(fields:[propertyId], references:[id], onDelete: Cascade, map: "unit_propertyId_fkey")
+  id                  Int                  @id(map: "unit_pkey") @default(autoincrement())
+  number              Int
+  propertyId          Int
+  rent                Int
+  status              String
+  _type               String               @map("type")
+  initialMeterReading Float?               @default(0)
+  leases              Lease[]
+  electricityReadings ElectricityReading[]
+  property            Property             @relation(fields:[propertyId], references:[id], onDelete: Cascade, map: "unit_propertyId_fkey")
 
   @@index([propertyId], name: "unit_propertyId_idx")
   @@map("unit")
 }
 
 model Lease {
-  id                  Int                  @id(map: "lease_pkey") @default(autoincrement())
-  agreementEndsOn     TimestamptzString?
-  agreementStartsOn   TimestamptzString
-  rent                Int
-  securityDeposit     Int
-  status              String
-  tenantId            Int
-  unitId              Int
-  electricityReadings ElectricityReading[]
-  payments            Payment[]
-  tenant              Tenant               @relation(fields:[tenantId], references:[id], onDelete: Cascade, map: "lease_tenantId_fkey")
-  unit                Unit                 @relation(fields:[unitId], references:[id], onDelete: Cascade, map: "lease_unitId_fkey")
+  id                    Int                  @id(map: "lease_pkey") @default(autoincrement())
+  agreementEndsOn       TimestamptzString?
+  agreementStartsOn     TimestamptzString
+  rent                  Int
+  securityDeposit       Int
+  openingRentDue        Float                @default(0)
+  openingElectricityDue Float                @default(0)
+  status                String
+  tenantId              Int
+  unitId                Int
+  electricityReadings   ElectricityReading[]
+  members               LeaseMember[]
+  payments              Payment[]
+  rentAdjustments       RentAdjustment[]
+  rentChanges           LeaseRentChange[]
+  tenant                Tenant               @relation(fields:[tenantId], references:[id], onDelete: Cascade, map: "lease_tenantId_fkey")
+  unit                  Unit                 @relation(fields:[unitId], references:[id], onDelete: Cascade, map: "lease_unitId_fkey")
 
   @@index([tenantId], name: "lease_tenantId_idx")
   @@index([unitId], name: "lease_unitId_idx")
   @@map("lease")
+}
+
+model LeaseMember {
+  id           Int               @id(map: "leaseMember_pkey") @default(autoincrement())
+  leaseId      Int
+  name         String
+  relationship String?
+  phone        String?
+  govtId       String?
+  createdAt    TimestamptzString @default(now())
+  lease        Lease             @relation(fields:[leaseId], references:[id], onDelete: Cascade, map: "leaseMember_leaseId_fkey")
+
+  @@index([leaseId], name: "leaseMember_leaseId_idx")
+  @@map("leaseMember")
+}
+
+model LeaseRentChange {
+  id             Int               @id(map: "leaseRentChange_pkey") @default(autoincrement())
+  leaseId        Int
+  oldRent        Float
+  newRent        Float
+  effectiveMonth String
+  note           String?
+  createdAt      TimestamptzString @default(now())
+  lease          Lease             @relation(fields:[leaseId], references:[id], onDelete: Cascade, map: "leaseRentChange_leaseId_fkey")
+
+  @@index([leaseId], name: "leaseRentChange_leaseId_idx")
+  @@map("leaseRentChange")
+}
+
+model RentAdjustment {
+  id        Int               @id(map: "rentAdjustment_pkey") @default(autoincrement())
+  leaseId   Int
+  month     String
+  amount    Float
+  reason    String?
+  createdAt TimestamptzString @default(now())
+  lease     Lease             @relation(fields:[leaseId], references:[id], onDelete: Cascade, map: "rentAdjustment_leaseId_fkey")
+
+  @@index([leaseId], name: "rentAdjustment_leaseId_idx")
+  @@map("rentAdjustment")
 }
 
 model ElectricityReading {
@@ -127,15 +175,18 @@ model ElectricityReading {
   currentReading  Int
   electricityBill Int
   leaseId         Int
+  unitId          Int?
   meterChanged    Boolean           @default(false)
   month           String
   perUnitCharge   Int
   previousReading Int
   unitsUsed       Int
   lease           Lease             @relation(fields:[leaseId], references:[id], onDelete: Cascade, map: "electricityReading_leaseId_fkey")
+  unit            Unit?             @relation(fields:[unitId], references:[id], map: "electricityReading_unitId_fkey")
 
   @@unique([leaseId, month], map: "electricityReading_leaseId_month_key")
   @@index([leaseId], name: "electricityReading_leaseId_idx")
+  @@index([unitId], name: "electricityReading_unitId_idx")
   @@map("electricityReading")
 }
 
@@ -166,18 +217,20 @@ model NotificationRead {
 }
 
 model Payment {
-  id          Int                        @id(map: "payment_pkey") @default(autoincrement())
-  amount      Int
-  createdAt   TimestamptzString          @default(now())
-  updatedAt   temporal.updatedAtString()
-  editNotes   String?
-  leaseId     Int
-  method      String
-  month       String
-  note        String?
-  paidOn      TimestamptzString
-  paymentType String                     @default("RENT") @map("type")
-  lease       Lease                      @relation(fields:[leaseId], references:[id], onDelete: Cascade, map: "payment_leaseId_fkey")
+  id                 Int                        @id(map: "payment_pkey") @default(autoincrement())
+  amount             Int
+  createdAt          TimestamptzString          @default(now())
+  updatedAt          temporal.updatedAtString()
+  editNotes          String?
+  leaseId            Int
+  method             String
+  month              String
+  note               String?
+  paidOn             TimestamptzString
+  paymentType        String                     @default("RENT") @map("type")
+  billingPeriodStart String?
+  billingPeriodEnd   String?
+  lease              Lease                      @relation(fields:[leaseId], references:[id], onDelete: Cascade, map: "payment_leaseId_fkey")
 
   @@index([leaseId], name: "payment_leaseId_idx")
   @@map("payment")
