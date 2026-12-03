@@ -10,6 +10,8 @@ type EditPayment={
     month: string;
     method: string;
     paymentType?: string;
+    billingPeriodStart?: string | null;
+    billingPeriodEnd?: string | null;
     note?: string | null;
     editNotes? : string | null;
 };
@@ -31,11 +33,22 @@ export default function EditPaymentModal({payment}:EditPaymentProps){
         month: payment.month || "",
         method: payment.method || "Cash",
         paymentType: payment.paymentType || "RENT",
+        billingPeriodStart: payment.billingPeriodStart ? payment.billingPeriodStart.slice(0, 10) : "",
+        billingPeriodEnd: payment.billingPeriodEnd ? payment.billingPeriodEnd.slice(0, 10) : "",
         note: payment.note || "",
         editNotes: payment.editNotes || "",
     });
     const handleSubmit = async (e: React.FormEvent)=>{
         e.preventDefault();
+
+    if (
+        formData.billingPeriodStart &&
+        formData.billingPeriodEnd &&
+        formData.billingPeriodEnd < formData.billingPeriodStart
+    ) {
+        setError("Billing period end date cannot be before start date.");
+        return;
+    }
     
     setIsSubmitting(true);
     setError(null);
@@ -53,6 +66,8 @@ export default function EditPaymentModal({payment}:EditPaymentProps){
                 month: formData.month,
                 method: formData.method,
                 type: formData.paymentType,
+                billingPeriodStart: formData.billingPeriodStart || null,
+                billingPeriodEnd: formData.billingPeriodEnd || null,
                 note: formData.note || null,
                 editNotes: formData.editNotes || null,
             }),
@@ -302,18 +317,18 @@ return (
                       dark:text-white"
                   >
                     <option value="RENT">
-                      RENT
+                      Rent
                     </option>
                     <option
                       value="ELECTRICITY"
                     >
-                      ELECTRICITY
+                      Electricity
                     </option>
-                    <option value="DEPOSIT">
-                      DEPOSIT
+                    <option value="SECURITY_DEPOSIT">
+                      Security Deposit
                     </option>
-                    <option value="OTHER">
-                      OTHER
+                    <option value="DEPOSIT_REFUND">
+                      Deposit Refund
                     </option>
                   </select>
                 </div>
@@ -362,6 +377,42 @@ return (
                       Cheque
                     </option>
                   </select>
+                </div>
+              </div>
+
+              {/* Row 2b: Billing Period (Optional) */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Billing Period From (Optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.billingPeriodStart}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        billingPeriodStart: e.target.value,
+                      })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white [color-scheme:light] dark:[color-scheme:dark]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Billing Period To (Optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.billingPeriodEnd}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        billingPeriodEnd: e.target.value,
+                      })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white [color-scheme:light] dark:[color-scheme:dark]"
+                  />
                 </div>
               </div>
 

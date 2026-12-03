@@ -2,8 +2,22 @@
 
 import AppShell from "@/components/layout/AppShell";
 import LeaseHighlight from "@/components/LeaseHighlight";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+
+type TenantActiveLease = {
+  leaseId: number;
+  propertyName: string;
+  unitNumber: number;
+};
+
+type TenantDues = {
+  rentPending: number;
+  electricityPending: number;
+  totalPending: number;
+  overdueMonths: number;
+};
 
 type Tenant = {
   id: number;
@@ -13,7 +27,12 @@ type Tenant = {
   email: string | null;
   govtId: string | null;
   govtIdFile: string | null;
+  activeLease?: TenantActiveLease | null;
+  dues?: TenantDues | null;
 };
+
+const formatCurrency = (amount: number | null | undefined) =>
+  `₹${Number(amount ?? 0).toLocaleString("en-IN")}`;
 function maskGovtId(value: string | null): string{
   if(!value || !value.trim()) return"Not provided";
   const clean = value.trim();
@@ -37,6 +56,8 @@ export default function Tenants() {
   const [selectedTenantId, setSelectedTenantId] = useState<number | null>(null);
   const [revealedIds, setRevealedIds]= useState<Set<number>>(new Set());
   const [showInputId, setShowInputId]= useState<boolean>(false);
+  const [memberCountByLease, setMemberCountByLease] = useState<Record<number, number>>({});
+  const [copiedTenantId, setCopiedTenantId] = useState<number | null>(null);
   
   function toggleRevealId(tenantId: number): void{
     setRevealedIds((prev)=>{
@@ -55,7 +76,10 @@ export default function Tenants() {
 
     async function loadTenants() {
       try {
-        const response = await fetch("/api/tenants");
+        const [response, leasesRes] = await Promise.all([
+          fetch("/api/tenants"),
+          fetch("/api/leases"),
+        ]);
 
         if (response.status === 401) {
           router.replace("/login");
@@ -72,8 +96,21 @@ export default function Tenants() {
           throw new Error("Invalid tenants response");
         }
 
+        const counts: Record<number, number> = {};
+        if (leasesRes.ok) {
+          const leasesData = await leasesRes.json();
+          if (Array.isArray(leasesData)) {
+            for (const lease of leasesData) {
+              if (lease?.id && Array.isArray(lease.members)) {
+                counts[Number(lease.id)] = lease.members.length;
+              }
+            }
+          }
+        }
+
         if (!cancelled) {
           setTenants(data);
+          setMemberCountByLease(counts);
         }
       } catch (error) {
         if (!cancelled) {
@@ -88,6 +125,32 @@ export default function Tenants() {
       cancelled = true;
     };
   }, [router]);
+
+  async function handleCopyReminder(tenant: Tenant) {
+    if (!tenant.activeLease || !tenant.dues) return;
+    const { propertyName, unitNumber } = tenant.activeLease;
+    const { rentPending, electricityPending, totalPending, overdueMonths } = tenant.dues;
+    const lines = [
+      `Hi ${tenant.name},`,
+      `Payment reminder for ${propertyName}, Unit ${unitNumber}:`,
+      `- Pending Rent: ${formatCurrency(rentPending)}`,
+      `- Pending Electricity: ${formatCurrency(electricityPending)}`,
+      `- Total Pending: ${formatCurrency(totalPending)}`,
+    ];
+    if (overdueMonths > 0) {
+      lines.push(`- Overdue Months: ${overdueMonths}`);
+    }
+    lines.push("Please arrange payment at your earliest convenience. Thank you!");
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedTenantId(tenant.id);
+      setTimeout(() => {
+        setCopiedTenantId((curr) => (curr === tenant.id ? null : curr));
+      }, 2000);
+    } catch {
+      alert("Could not copy reminder to clipboard.");
+    }
+  }
 
   function resetForm() {
     setSelectedTenantId(null);
@@ -491,17 +554,91 @@ export default function Tenants() {
                         : "border-gray-200 hover:shadow-md dark:border-gray-700"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h3 className="break-words text-lg font-semibold text-gray-900 dark:text-white">
                           {tenant.name}
                         </h3>
                       </div>
 
-                      <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                        Tenant
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {tenant.activeLease ? (
+                          <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            {tenant.activeLease.propertyName} · Unit {tenant.activeLease.unitNumber}
+                          </span>
+                        ) : (
+                          <span className="shrink-0 rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
+                            No Active Lease
+                          </span>
+                        )}
+
+                        {tenant.activeLease &&
+                          (memberCountByLease[tenant.activeLease.leaseId] ?? 0) > 0 && (
+                            <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                              +{memberCountByLease[tenant.activeLease.leaseId]}{" "}
+                              {memberCountByLease[tenant.activeLease.leaseId] === 1
+                                ? "co-occupant"
+                                : "co-occupants"}
+                            </span>
+                          )}
+                      </div>
                     </div>
+
+                    {tenant.dues && (
+                      <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Live Dues
+                          </span>
+                          {tenant.dues.totalPending === 0 ? (
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                              Settled
+                            </span>
+                          ) : tenant.dues.overdueMonths > 0 ? (
+                            <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+                              {tenant.dues.overdueMonths}{" "}
+                              {tenant.dues.overdueMonths === 1 ? "mo" : "mos"} overdue
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                              Due
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                              Pending Rent
+                            </p>
+                            <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
+                              {formatCurrency(tenant.dues.rentPending)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                              Pending Electricity
+                            </p>
+                            <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
+                              {formatCurrency(tenant.dues.electricityPending)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                              Total Pending
+                            </p>
+                            <p
+                              className={`mt-0.5 text-sm font-bold ${
+                                tenant.dues.totalPending > 0
+                                  ? "text-rose-600 dark:text-rose-400"
+                                  : "text-emerald-600 dark:text-emerald-400"
+                              }`}
+                            >
+                              {formatCurrency(tenant.dues.totalPending)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="rounded-lg bg-gray-50 p-3 dark:bg-gray-900">
@@ -590,6 +727,27 @@ export default function Tenants() {
                       >
                         Create Lease
                       </button>
+
+                      {tenant.activeLease && (
+                        <>
+                          <Link
+                            href={`/leases?leaseId=${tenant.activeLease.leaseId}&action=payment`}
+                            className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-100 active:scale-[0.98] dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950"
+                          >
+                            Record Payment
+                          </Link>
+
+                          {tenant.dues && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyReminder(tenant)}
+                              className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 active:scale-[0.98] dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                            >
+                              {copiedTenantId === tenant.id ? "✓ Copied" : "Copy Reminder"}
+                            </button>
+                          )}
+                        </>
+                      )}
 
                       <button
                         type="button"

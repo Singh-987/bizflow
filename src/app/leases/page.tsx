@@ -16,6 +16,19 @@ import { formatDate } from "@/lib/utils";
 const formatCurrency = (amount: number | string | null | undefined) =>
   `₹${Number(amount ?? 0).toLocaleString("en-IN")}`;
 
+const formatMonthLabel = (monthStr: string | null | undefined) => {
+  if (!monthStr) return "-";
+  const [year, monthPart] = monthStr.split("-");
+  const monthIndex = Number(monthPart) - 1;
+  if (!year || Number.isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+    return monthStr;
+  }
+  return new Date(Number(year), monthIndex, 1).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+  });
+};
+
 const getStatusBadge = (status: string) => {
   switch (status) {
     case "ACTIVE":
@@ -183,8 +196,96 @@ export default async function LeasesPage({
                       </span>
                     </div>
 
+                    {/* Live Balance & Deposit Strip */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Live Balance &amp; Deposit
+                        </span>
+                        {lease.dues.totalPending === 0 ? (
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            Settled
+                          </span>
+                        ) : lease.dues.overdueMonths > 0 ? (
+                          <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+                            {lease.dues.overdueMonths}{" "}
+                            {lease.dues.overdueMonths === 1 ? "mo" : "mos"} overdue
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                            Pending
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Rent Pending
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                            {formatCurrency(lease.dues.rentPending)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Electricity Pending
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                            {formatCurrency(lease.dues.electricityPending)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Total Pending
+                          </p>
+                          <p
+                            className={`mt-0.5 text-sm font-bold ${
+                              lease.dues.totalPending > 0
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-emerald-600 dark:text-emerald-400"
+                            }`}
+                          >
+                            {formatCurrency(lease.dues.totalPending)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Net Deposit Held
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                            {formatCurrency(lease.dues.depositNetHeld)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {lease.rentChanges.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/50 px-3 py-2 text-xs text-indigo-800 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-300">
+                        <span className="font-semibold">Rent Revisions:</span>
+                        {lease.rentChanges.map((change) => (
+                          <span
+                            key={change.id}
+                            className="rounded-full bg-white px-2.5 py-0.5 font-medium text-indigo-700 shadow-xs dark:bg-slate-900 dark:text-indigo-300"
+                          >
+                            {formatCurrency(change.oldRent)} → {formatCurrency(change.newRent)} (from{" "}
+                            {formatMonthLabel(change.effectiveMonth)})
+                            {change.note ? ` · ${change.note}` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-2">
-                      <LeaseActions leaseId={lease.id} status={lease.status} />
+                      <LeaseActions
+                        leaseId={lease.id}
+                        status={lease.status}
+                        currentRent={lease.rent}
+                        tenantName={lease.tenant.name}
+                        propertyName={lease.property.name}
+                        unitNumber={lease.unit.number}
+                        dues={lease.dues}
+                        members={lease.members}
+                      />
 
                       {lease.status === "ACTIVE" && (
                         <>

@@ -7,6 +7,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
+type UnitDues = {
+  rentPending: number;
+  electricityPending: number;
+  totalPending: number;
+  overdueMonths: number;
+};
+
 type Unit = {
   id: number;
   number: number;
@@ -14,12 +21,21 @@ type Unit = {
   rent: number;
   status: string;
   propertyId: number;
+  initialMeterReading?: number | null;
+  dues?: UnitDues | null;
 };
 
 type Tenant = {
   id: number;
   name: string;
   phone: string;
+};
+
+type LeaseMember = {
+  id: number;
+  name: string;
+  relationship: string | null;
+  phone: string | null;
 };
 
 type Lease = {
@@ -30,6 +46,8 @@ type Lease = {
   rent: number;
   securityDeposit: number;
   status: string;
+  members?: LeaseMember[];
+  dues?: UnitDues | null;
 };
 
 type ElectricityBill = {
@@ -307,7 +325,7 @@ export default function UnitDetails({
             </span>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-900">
               <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Unit Type</p>
               <p className="mt-1 font-semibold text-gray-900 dark:text-white">{unit.type}</p>
@@ -319,7 +337,77 @@ export default function UnitDetails({
                 ₹{Number(unit.rent).toLocaleString("en-IN")}
               </p>
             </div>
+
+            <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-900">
+              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Initial Meter Reading</p>
+              <p className="mt-1 text-xl font-bold text-gray-900 dark:text-white">
+                {Number(unit.initialMeterReading ?? 0).toLocaleString("en-IN")}
+                <span className="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">units</span>
+              </p>
+            </div>
           </div>
+
+          {unit.status === "OCCUPIED" && (() => {
+            const activeLease = leases.find((l) => l.status === "ACTIVE");
+            const activeDues = unit.dues ?? activeLease?.dues ?? null;
+            if (!activeLease && !activeDues) return null;
+
+            return (
+              <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900">
+                {activeLease && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                        Current Occupant
+                      </p>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                        {activeLease.tenant?.name || "Unknown Tenant"}
+                      </p>
+                      {activeLease.members && activeLease.members.length > 0 && (
+                        <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">
+                          Co-occupants:{" "}
+                          {activeLease.members
+                            .map((m) =>
+                              m.relationship ? `${m.name} (${m.relationship})` : m.name
+                            )
+                            .join(", ")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activeDues && (
+                  <div className="grid grid-cols-3 gap-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Pending Rent</p>
+                      <p className="mt-0.5 text-base font-semibold text-gray-900 dark:text-white">
+                        ₹{Number(activeDues.rentPending).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Pending Electricity</p>
+                      <p className="mt-0.5 text-base font-semibold text-gray-900 dark:text-white">
+                        ₹{Number(activeDues.electricityPending).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Pending</p>
+                      <p
+                        className={`mt-0.5 text-base font-bold ${
+                          activeDues.totalPending > 0
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        }`}
+                      >
+                        ₹{Number(activeDues.totalPending).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </header>
 
         {/* Action Buttons Toolbar */}

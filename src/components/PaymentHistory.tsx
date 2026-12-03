@@ -9,6 +9,8 @@ const getTypeBadge = (type: string) => {
       return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800";
     case "ELECTRICITY":
       return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800";
+    case "DEPOSIT_REFUND":
+      return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800";
     default:
       return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800";
   }
@@ -100,6 +102,19 @@ export default function PaymentHistory({
                         {formatMonthLabel(item.payment?.month)}
                       </span>
                     </div>
+
+                    {(item.payment?.billingPeriodStart || item.payment?.billingPeriodEnd) && (
+                      <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        Period:{" "}
+                        {item.payment.billingPeriodStart
+                          ? formatDate(item.payment.billingPeriodStart)
+                          : "—"}{" "}
+                        –{" "}
+                        {item.payment.billingPeriodEnd
+                          ? formatDate(item.payment.billingPeriodEnd)
+                          : "—"}
+                      </p>
+                    )}
 
                     {item.payment?.note && (
                       <p className="mt-1 line-clamp-1 text-xs italic text-slate-500 dark:text-slate-400">

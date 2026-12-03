@@ -33,7 +33,10 @@ type PaymentDetail = {
   paidOn: string;
   month: string;
   method: string;
-  type: string;
+  type?: string;
+  paymentType?: string;
+  billingPeriodStart?: string | null;
+  billingPeriodEnd?: string | null;
   note: string | null;
   propertyName: string;
   unitNumber: number;
@@ -503,11 +506,13 @@ export default function Financials() {
 
                           <div className="flex items-center gap-2">
                             <span
-                              className="rounded-full bg-blue-50 px-3 py-0.5 text-xs
-      font-semibold text-blue-700 dark:bg-blue-950
-      dark:text-blue-300"
+                              className={`rounded-full px-3 py-0.5 text-xs font-semibold ${
+                                (payment.paymentType ?? payment.type) === "DEPOSIT_REFUND"
+                                  ? "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
+                                  : "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                              }`}
                             >
-                              {payment.type}
+                              {payment.paymentType ?? payment.type}
                             </span>
 
                             <button
@@ -543,6 +548,20 @@ export default function Financials() {
                               {payment.method}
                             </span>
                           </div>
+                          {(payment.billingPeriodStart || payment.billingPeriodEnd) && (
+                            <div className="col-span-2">
+                              <span className="text-slate-400">Billing Period:</span>{" "}
+                              <span className="font-medium text-slate-800 dark:text-slate-200">
+                                {payment.billingPeriodStart
+                                  ? formatDate(payment.billingPeriodStart)
+                                  : "—"}{" "}
+                                –{" "}
+                                {payment.billingPeriodEnd
+                                  ? formatDate(payment.billingPeriodEnd)
+                                  : "—"}
+                              </span>
+                            </div>
+                          )}
                           {payment.note && (
                             <div className="col-span-2 mt-1">
                               <span className="text-slate-400">Note:</span>{" "}

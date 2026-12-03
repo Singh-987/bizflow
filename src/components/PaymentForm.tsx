@@ -32,6 +32,8 @@ export default function PaymentForm({
   );
   const [paymentMethod, setPaymentMethod] = useState("UPI");
   const [paymentType, setPaymentType] = useState("RENT");
+  const [billingPeriodStart, setBillingPeriodStart] = useState("");
+  const [billingPeriodEnd, setBillingPeriodEnd] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
@@ -45,6 +47,8 @@ export default function PaymentForm({
     setPaymentMonth(new Date().toISOString().slice(0, 7));
     setPaymentMethod("UPI");
     setPaymentType("RENT");
+    setBillingPeriodStart("");
+    setBillingPeriodEnd("");
     setPaymentNote("");
     setStatusMessage(null);
   }
@@ -70,6 +74,14 @@ export default function PaymentForm({
       return;
     }
 
+    if (billingPeriodStart && billingPeriodEnd && billingPeriodEnd < billingPeriodStart) {
+      setStatusMessage({
+        type: "error",
+        text: "Billing period end date cannot be before start date.",
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -85,6 +97,8 @@ export default function PaymentForm({
           month: paymentMonth,
           method: paymentMethod,
           type: paymentType,
+          billingPeriodStart: billingPeriodStart || null,
+          billingPeriodEnd: billingPeriodEnd || null,
           note: paymentNote.trim() || null,
         }),
       });
@@ -206,9 +220,8 @@ export default function PaymentForm({
               >
                 <option value="RENT">Rent</option>
                 <option value="ELECTRICITY">Electricity</option>
-                <option value="MAINTENANCE">Maintenance</option>
                 <option value="SECURITY_DEPOSIT">Security Deposit</option>
-                <option value="OTHER">Other</option>
+                <option value="DEPOSIT_REFUND">Deposit Refund</option>
               </select>
             </div>
 
@@ -251,6 +264,28 @@ export default function PaymentForm({
             </div>
 
             <div>
+              <label className={labelClass}>Billing Period From (Optional)</label>
+              <input
+                type="date"
+                value={billingPeriodStart}
+                onChange={(e) => setBillingPeriodStart(e.target.value)}
+                disabled={isBusy}
+                className={`${inputClass} [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>Billing Period To (Optional)</label>
+              <input
+                type="date"
+                value={billingPeriodEnd}
+                onChange={(e) => setBillingPeriodEnd(e.target.value)}
+                disabled={isBusy}
+                className={`${inputClass} [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-1">
               <label className={labelClass}>Note / Ref ID (Optional)</label>
               <input
                 type="text"

@@ -5,6 +5,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
+type UnitDues = {
+  rentPending: number;
+  electricityPending: number;
+  totalPending: number;
+  overdueMonths: number;
+};
+
+type UnitOccupantInfo = {
+  tenantName: string;
+  members: { id: number; name: string; relationship?: string | null }[];
+};
+
 type Unit = {
   id: number;
   number: number;
@@ -12,7 +24,12 @@ type Unit = {
   rent: number;
   status: string;
   propertyId: number;
+  initialMeterReading?: number | null;
+  dues?: UnitDues | null;
 };
+
+const formatCurrency = (amount: number | null | undefined) =>
+  `₹${Number(amount ?? 0).toLocaleString("en-IN")}`;
 
 export default function Unit({
   params,
@@ -28,10 +45,12 @@ export default function Unit({
 
   const [propertyId, setPropertyId] = useState<number | null>(null);
   const [units, setUnits] = useState<Unit[]>([]);
+  const [occupantByUnitId, setOccupantByUnitId] = useState<Record<number, UnitOccupantInfo>>({});
   const [number, setNumber] = useState("");
   const [type, setType] = useState("");
   const [rent, setRent] = useState("");
   const [status, setStatus] = useState("VACANT");
+  const [initialMeterReading, setInitialMeterReading] = useState("");
   const [loading, setLoading] = useState(false);
   const [unitsLoading, setUnitsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -44,6 +63,7 @@ export default function Unit({
     setType("");
     setRent("");
     setStatus("VACANT");
+    setInitialMeterReading("");
   }, []);
 
   function handleSelectEdit(unit: Unit) {
@@ -52,6 +72,11 @@ export default function Unit({
     setType(unit.type);
     setRent(String(unit.rent));
     setStatus(unit.status);
+    setInitialMeterReading(
+      unit.initialMeterReading !== undefined && unit.initialMeterReading !== null
+        ? String(unit.initialMeterReading)
+        : "0"
+    );
 
     // Reliable scroll target: check element and fallback smoothly
     if (formRef.current) {
@@ -90,7 +115,10 @@ export default function Unit({
           throw new Error("Invalid property ID.");
         }
 
-        const response = await fetch(`/api/units?propertyId=${id}`);
+        const [response, leasesRes] = await Promise.all([
+          fetch(`/api/units?propertyId=${id}`),
+          fetch("/api/leases"),
+        ]);
 
         if (!response.ok) {
           if (response.status === 404) {
@@ -115,9 +143,25 @@ export default function Unit({
           throw new Error("The server returned an invalid units response.");
         }
 
+        const occupantMap: Record<number, UnitOccupantInfo> = {};
+        if (leasesRes.ok) {
+          const leasesData = await leasesRes.json();
+          if (Array.isArray(leasesData)) {
+            for (const lease of leasesData) {
+              if (lease?.status === "ACTIVE" && lease?.unit?.id) {
+                occupantMap[Number(lease.unit.id)] = {
+                  tenantName: lease.tenant?.name || "Unknown Tenant",
+                  members: Array.isArray(lease.members) ? lease.members : [],
+                };
+              }
+            }
+          }
+        }
+
         if (!cancelled) {
           setPropertyId(id);
           setUnits(data as Unit[]);
+          setOccupantByUnitId(occupantMap);
         }
       } catch (error) {
         console.error("LOAD UNITS ERROR:", error);
@@ -169,6 +213,14 @@ export default function Unit({
       return false;
     }
 
+    if (
+      initialMeterReading.trim() !== "" &&
+      (!Number.isFinite(Number(initialMeterReading)) || Number(initialMeterReading) < 0)
+    ) {
+      alert("Initial meter reading must be 0 or greater.");
+      return false;
+    }
+
     return true;
   }
 
@@ -191,6 +243,8 @@ export default function Unit({
           type: type.trim(),
           rent: Number(rent),
           status,
+          initialMeterReading:
+            initialMeterReading.trim() === "" ? 0 : Number(initialMeterReading),
           propertyId,
         }),
       });
@@ -241,6 +295,8 @@ export default function Unit({
           type: type.trim(),
           rent: Number(rent),
           status,
+          initialMeterReading:
+            initialMeterReading.trim() === "" ? 0 : Number(initialMeterReading),
         }),
       });
 
@@ -268,6 +324,7 @@ export default function Unit({
                 type: updatedUnit.type,
                 rent: updatedUnit.rent,
                 status: updatedUnit.status,
+                initialMeterReading: updatedUnit.initialMeterReading ?? 0,
               }
             : u
         )
@@ -453,6 +510,29 @@ export default function Unit({
                   <option value="OCCUPIED">Occupied</option>
                 </select>
               </div>
+
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="unit-initial-meter"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  Initial Meter Reading (Optional)
+                </label>
+                <input
+                  id="unit-initial-meter"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="0"
+                  value={initialMeterReading}
+                  disabled={loading}
+                  onChange={(event) => setInitialMeterReading(event.target.value)}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Starting electricity meter reading for continuity across tenants.
+                </p>
+              </div>
             </div>
 
             <div className="mt-5 flex flex-wrap gap-3">
@@ -577,17 +657,87 @@ export default function Unit({
                       </span>
                     </div>
 
-                    <div className="mt-4 border-t border-gray-100 pt-4 dark:border-gray-700">
-                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                        Monthly Rent
-                      </p>
-                      <p className="mt-1 text-xl font-bold text-gray-900 dark:text-white">
-                        ₹{Number(unit.rent).toLocaleString("en-IN")}
-                        <span className="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">
-                          /month
-                        </span>
-                      </p>
+                    <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t border-gray-100 pt-4 dark:border-gray-700">
+                      <div>
+                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                          Monthly Rent
+                        </p>
+                        <p className="mt-1 text-xl font-bold text-gray-900 dark:text-white">
+                          ₹{Number(unit.rent).toLocaleString("en-IN")}
+                          <span className="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">
+                            /month
+                          </span>
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                          Initial Meter
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          {Number(unit.initialMeterReading ?? 0).toLocaleString("en-IN")} units
+                        </p>
+                      </div>
                     </div>
+
+                    {unit.status === "OCCUPIED" && (occupantByUnitId[unit.id] || unit.dues) && (
+                      <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900">
+                        {occupantByUnitId[unit.id] && (
+                          <div className="mb-2.5">
+                            <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                              Current Occupant
+                            </p>
+                            <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                              {occupantByUnitId[unit.id].tenantName}
+                            </p>
+                            {occupantByUnitId[unit.id].members.length > 0 && (
+                              <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">
+                                Co-occupants:{" "}
+                                {occupantByUnitId[unit.id].members
+                                  .map((m) =>
+                                    m.relationship ? `${m.name} (${m.relationship})` : m.name
+                                  )
+                                  .join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {unit.dues && (
+                          <div className="grid grid-cols-3 gap-2 border-t border-gray-200 pt-2.5 dark:border-gray-700">
+                            <div>
+                              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                                Pending Rent
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
+                                {formatCurrency(unit.dues.rentPending)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                                Pending Elec.
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
+                                {formatCurrency(unit.dues.electricityPending)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                                Total Pending
+                              </p>
+                              <p
+                                className={`mt-0.5 text-sm font-bold ${
+                                  unit.dues.totalPending > 0
+                                    ? "text-rose-600 dark:text-rose-400"
+                                    : "text-emerald-600 dark:text-emerald-400"
+                                }`}
+                              >
+                                {formatCurrency(unit.dues.totalPending)}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       <button
