@@ -96,9 +96,9 @@ export default function PaymentHistory({
                       >
                         {item.payment?.paymentType || "PAYMENT"}
                       </span>
-                     <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-  {formatMonthLabel(item.payment?.month)}
-</span>
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                        {formatMonthLabel(item.payment?.month)}
+                      </span>
                     </div>
 
                     {item.payment?.note && (
