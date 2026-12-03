@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/prisma/db";
+import { calculateLeaseDues, type LeaseDuesResult } from "@/lib/data/dues";
 
 function getTodayDate() {
   const now = new Date();
@@ -9,6 +10,35 @@ function getTodayDate() {
     `${String(now.getDate()).padStart(2, "0")}`
   );
 }
+
+export type LeaseMemberItem = {
+  id: number;
+  leaseId: number;
+  name: string;
+  relationship: string | null;
+  phone: string | null;
+  govtId: string | null;
+  createdAt: string;
+};
+
+export type LeaseRentChangeItem = {
+  id: number;
+  leaseId: number;
+  oldRent: number;
+  newRent: number;
+  effectiveMonth: string;
+  note: string | null;
+  createdAt: string;
+};
+
+export type RentAdjustmentItem = {
+  id: number;
+  leaseId: number;
+  month: string;
+  amount: number;
+  reason: string | null;
+  createdAt: string;
+};
 
 export type LeaseListItem = {
   id: number;
@@ -30,7 +60,13 @@ export type LeaseListItem = {
   agreementEndsOn: string | null;
   rent: number;
   securityDeposit: number;
+  openingRentDue: number;
+  openingElectricityDue: number;
   status: string;
+  members: LeaseMemberItem[];
+  rentChanges: LeaseRentChangeItem[];
+  rentAdjustments: RentAdjustmentItem[];
+  dues: LeaseDuesResult;
 };
 
 export async function getLeasesForUser(userId: string): Promise<LeaseListItem[]> {
@@ -59,6 +95,32 @@ export async function getLeasesForUser(userId: string): Promise<LeaseListItem[]>
   ).all();
 
   if (!unitLeases.length) return [];
+
+  const leaseIds = unitLeases.map((l) => l.id);
+  const [allMembers, allRentChanges, allRentAdjustments, allElectricityBills, allPayments] =
+    await Promise.all([
+      db.orm.public.LeaseMember.where((m) => m.leaseId.in(leaseIds)).all(),
+      db.orm.public.LeaseRentChange.where((c) => c.leaseId.in(leaseIds)).all(),
+      db.orm.public.RentAdjustment.where((a) => a.leaseId.in(leaseIds)).all(),
+      db.orm.public.ElectricityReading.where((e) => e.leaseId.in(leaseIds)).all(),
+      db.orm.public.Payment.where((p) => p.leaseId.in(leaseIds)).all(),
+    ]);
+
+  const groupByLease = <T extends { leaseId: number }>(rows: T[]) => {
+    const map = new Map<number, T[]>();
+    for (const row of rows) {
+      const list = map.get(row.leaseId) ?? [];
+      list.push(row);
+      map.set(row.leaseId, list);
+    }
+    return map;
+  };
+
+  const membersByLease = groupByLease(allMembers);
+  const rentChangesByLease = groupByLease(allRentChanges);
+  const adjustmentsByLease = groupByLease(allRentAdjustments);
+  const billsByLease = groupByLease(allElectricityBills);
+  const paymentsByLease = groupByLease(allPayments);
 
   const today = getTodayDate();
   const leasesToActivate: number[] = [];
@@ -89,6 +151,25 @@ export async function getLeasesForUser(userId: string): Promise<LeaseListItem[]>
       leasesToEnd.push(lease.id);
     }
 
+    const members = membersByLease.get(lease.id) ?? [];
+    const rentChanges = rentChangesByLease.get(lease.id) ?? [];
+    const rentAdjustments = adjustmentsByLease.get(lease.id) ?? [];
+    const electricityBills = billsByLease.get(lease.id) ?? [];
+    const payments = paymentsByLease.get(lease.id) ?? [];
+
+    const dues = calculateLeaseDues({
+      agreementStartsOn: lease.agreementStartsOn,
+      agreementEndsOn: lease.agreementEndsOn,
+      status: currentStatus,
+      rent: lease.rent,
+      openingRentDue: lease.openingRentDue,
+      openingElectricityDue: lease.openingElectricityDue,
+      rentChanges,
+      rentAdjustments,
+      electricityBills,
+      payments,
+    });
+
     leases.push({
       id: lease.id,
       tenant: { id: tenant.id, name: tenant.name, phone: tenant.phone },
@@ -98,7 +179,13 @@ export async function getLeasesForUser(userId: string): Promise<LeaseListItem[]>
       agreementEndsOn: lease.agreementEndsOn,
       rent: lease.rent,
       securityDeposit: lease.securityDeposit,
+      openingRentDue: lease.openingRentDue,
+      openingElectricityDue: lease.openingElectricityDue,
       status: currentStatus,
+      members,
+      rentChanges,
+      rentAdjustments,
+      dues,
     });
   }
 

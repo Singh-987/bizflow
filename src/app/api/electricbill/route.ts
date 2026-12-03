@@ -25,37 +25,53 @@ export async function GET(request: Request) {
       return Response.json([]);
     }
 
-    const [unit, tenant, readings] = await Promise.all([
+    const [unit, tenant, unitLeases] = await Promise.all([
       db.orm.public.Unit.where({ id: lease.unitId }).first(),
       db.orm.public.Tenant.where({
         id: lease.tenantId,
         userId: session.user.id,
       }).first(),
-      db.orm.public.ElectricityReading.where({
-        leaseId: lease.id,
-      }).all(),
+      db.orm.public.Lease.where({ unitId: lease.unitId }).all(),
     ]);
 
     if (!unit || !tenant) {
       return Response.json([]);
     }
 
-    const property = await db.orm.public.Property.where({
-      id: unit.propertyId,
-      userId: session.user.id,
-    }).first();
+    const unitLeaseIds = unitLeases.map((l) => l.id);
+    const [property, readingsByUnit, readingsByUnitLeases] = await Promise.all([
+      db.orm.public.Property.where({
+        id: unit.propertyId,
+        userId: session.user.id,
+      }).first(),
+      db.orm.public.ElectricityReading.where({ unitId: unit.id }).all(),
+      unitLeaseIds.length
+        ? db.orm.public.ElectricityReading.where((r) =>
+            r.leaseId.in(unitLeaseIds)
+          ).all()
+        : Promise.resolve([]),
+    ]);
 
     if (!property) {
       return Response.json({ error: "Lease not found" }, { status: 404 });
     }
 
-    const sortedReadings = [...readings].sort((a, b) =>
-      b.month.localeCompare(a.month)
+    const unitReadingMap = new Map<number, (typeof readingsByUnit)[number]>();
+    for (const r of [...readingsByUnit, ...readingsByUnitLeases]) {
+      unitReadingMap.set(r.id, r);
+    }
+    const unitReadings = [...unitReadingMap.values()];
+    const readings = unitReadings.filter((r) => r.leaseId === lease.id);
+
+    const sortedUnitReadings = [...unitReadings].sort(
+      (a, b) => b.month.localeCompare(a.month) || b.id - a.id
     );
-    const latestReading = sortedReadings[0] ?? null;
+    const latestReading = sortedUnitReadings[0] ?? null;
     const previousReadingForMonth = requestedMonth
-      ? sortedReadings.find((bill) => bill.month < requestedMonth) ?? null
+      ? sortedUnitReadings.find((bill) => bill.month < requestedMonth) ?? null
       : null;
+
+    const initialReading = unit.initialMeterReading ?? 0;
 
     return Response.json([
       {
@@ -64,10 +80,10 @@ export async function GET(request: Request) {
           rent: lease.rent,
           status: lease.status,
         },
-        latestReading: latestReading?.currentReading ?? 0,
+        latestReading: latestReading?.currentReading ?? initialReading,
         latestPerUnitCharge: latestReading?.perUnitCharge ?? null,
         previousReadingForMonth:
-          previousReadingForMonth?.currentReading ?? 0,
+          previousReadingForMonth?.currentReading ?? initialReading,
         previousPerUnitChargeForMonth:
           previousReadingForMonth?.perUnitCharge ?? null,
         bills: readings.map((bill) => ({
@@ -146,6 +162,12 @@ export async function GET(request: Request) {
       readingsByLease.set(reading.leaseId, list);
     }
 
+    const sortedUnitReadings = [...allReadings].sort(
+      (a, b) => b.month.localeCompare(a.month) || b.id - a.id
+    );
+    const unitLatestReading = sortedUnitReadings[0] ?? null;
+    const initialReading = unit.initialMeterReading ?? 0;
+
     const results = [];
     for (const lease of leases) {
       const tenant = tenantMap.get(lease.tenantId);
@@ -155,7 +177,7 @@ export async function GET(request: Request) {
       const sortedReadings = [...readings].sort((a, b) =>
         b.month.localeCompare(a.month)
       );
-      const latestReading = sortedReadings[0] ?? null;
+      const latestReading = sortedReadings[0] ?? unitLatestReading;
 
       results.push({
         lease: {
@@ -163,7 +185,7 @@ export async function GET(request: Request) {
           rent: lease.rent,
           status: lease.status,
         },
-        latestReading: latestReading?.currentReading ?? 0,
+        latestReading: latestReading?.currentReading ?? initialReading,
         latestPerUnitCharge: latestReading?.perUnitCharge ?? null,
         previousReadingForMonth: 0,
         previousPerUnitChargeForMonth: null,
@@ -235,10 +257,19 @@ export async function GET(request: Request) {
   ).all();
 
   const readingsByLease = new Map<number, typeof readings>();
+  const readingsByUnit = new Map<number, typeof readings>();
   for (const reading of readings) {
     const list = readingsByLease.get(reading.leaseId) ?? [];
     list.push(reading);
     readingsByLease.set(reading.leaseId, list);
+  }
+  for (const lease of leases) {
+    const leaseReadings = readingsByLease.get(lease.id) ?? [];
+    if (leaseReadings.length) {
+      const unitList = readingsByUnit.get(lease.unitId) ?? [];
+      unitList.push(...leaseReadings);
+      readingsByUnit.set(lease.unitId, unitList);
+    }
   }
 
   const electricity = [];
@@ -254,7 +285,11 @@ export async function GET(request: Request) {
     const sortedReadings = [...leaseReadings].sort((a, b) =>
       b.month.localeCompare(a.month)
     );
-    const latestReading = sortedReadings[0] ?? null;
+    const unitReadings = readingsByUnit.get(unit.id) ?? [];
+    const sortedUnitReadings = [...unitReadings].sort(
+      (a, b) => b.month.localeCompare(a.month) || b.id - a.id
+    );
+    const latestReading = sortedReadings[0] ?? sortedUnitReadings[0] ?? null;
 
     electricity.push({
       lease: {
@@ -262,7 +297,8 @@ export async function GET(request: Request) {
         rent: lease.rent,
         status: lease.status,
       },
-      latestReading: latestReading?.currentReading ?? 0,
+      latestReading:
+        latestReading?.currentReading ?? unit.initialMeterReading ?? 0,
       latestPerUnitCharge: latestReading?.perUnitCharge ?? null,
       previousReadingForMonth: 0,
       previousPerUnitChargeForMonth: null,
@@ -347,14 +383,23 @@ export async function POST(request: Request) {
     return Response.json({ error: "Lease not found" }, { status: 404 });
   }
 
-  // Check previous bills and existing bill in parallel
-  const [previousBills, existingBill] = await Promise.all([
-    db.orm.public.ElectricityReading.where({ leaseId: lease.id }).all(),
-    db.orm.public.ElectricityReading.where({
-      leaseId: lease.id,
-      month: body.month,
-    }).first(),
-  ]);
+  // Check previous bills across the unit (for meter continuity across tenants) and existing bill for this lease+month
+  const unitLeases = await db.orm.public.Lease.where({ unitId: unit.id }).all();
+  const unitLeaseIds = unitLeases.map((l) => l.id);
+
+  const [readingsByUnitId, readingsByUnitLeases, existingBill] =
+    await Promise.all([
+      db.orm.public.ElectricityReading.where({ unitId: unit.id }).all(),
+      unitLeaseIds.length
+        ? db.orm.public.ElectricityReading.where((r) =>
+            r.leaseId.in(unitLeaseIds)
+          ).all()
+        : Promise.resolve([]),
+      db.orm.public.ElectricityReading.where({
+        leaseId: lease.id,
+        month: body.month,
+      }).first(),
+    ]);
 
   if (existingBill) {
     return Response.json(
@@ -363,12 +408,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const sortedPreviousBills = [...previousBills]
+  const previousBillMap = new Map<number, (typeof readingsByUnitId)[number]>();
+  for (const bill of [...readingsByUnitId, ...readingsByUnitLeases]) {
+    previousBillMap.set(bill.id, bill);
+  }
+
+  const sortedPreviousBills = [...previousBillMap.values()]
     .filter((bill) => bill.month < body.month)
-    .sort((a, b) => b.month.localeCompare(a.month));
+    .sort((a, b) => b.month.localeCompare(a.month) || b.id - a.id);
 
   const previousBill = sortedPreviousBills[0] ?? null;
-  const previousReading = previousBill?.currentReading ?? 0;
+  const previousReading =
+    previousBill?.currentReading ?? (unit.initialMeterReading ?? 0);
   const defaultPerUnitCharge = previousBill?.perUnitCharge ?? null;
 
   const perUnitCharge =
@@ -400,6 +451,7 @@ export async function POST(request: Request) {
 
   const electricity = await db.orm.public.ElectricityReading.create({
     leaseId,
+    unitId: unit.id,
     month: body.month,
     previousReading,
     currentReading,

@@ -77,6 +77,8 @@ export async function getPaymentsForUser(
         month: payment.month,
         method: payment.method,
         paymentType: payment.paymentType,
+        billingPeriodStart: payment.billingPeriodStart ?? null,
+        billingPeriodEnd: payment.billingPeriodEnd ?? null,
         note: payment.note,
         editNotes: payment.editNotes,
       },

@@ -1,6 +1,102 @@
 import { db } from "@/prisma/db";
 import { auth } from "@/lib/auth";
-import { headers } from "next/headers"
+import { headers } from "next/headers";
+import { calculateLeaseDues } from "@/lib/data/dues";
+
+type UnitDuesSummary = {
+    rentPending: number;
+    electricityPending: number;
+    totalPending: number;
+    overdueMonths: number;
+} | null;
+
+async function attachDuesToUnits<T extends { id: number; status: string }>(
+    units: T[]
+): Promise<(T & { dues: UnitDuesSummary })[]> {
+    const occupiedUnitIds = units
+        .filter((u) => u.status === "OCCUPIED")
+        .map((u) => u.id);
+
+    if (occupiedUnitIds.length === 0) {
+        return units.map((u) => ({ ...u, dues: null }));
+    }
+
+    const unitLeases = await db.orm.public.Lease.where((l) =>
+        l.unitId.in(occupiedUnitIds)
+    ).all();
+
+    const activeLeases = unitLeases.filter((l) => l.status === "ACTIVE");
+    if (activeLeases.length === 0) {
+        return units.map((u) => ({ ...u, dues: null }));
+    }
+
+    const activeLeaseIds = activeLeases.map((l) => l.id);
+    const activeLeaseByUnitId = new Map(activeLeases.map((l) => [l.unitId, l]));
+
+    const [rentChanges, rentAdjustments, electricityBills, payments] =
+        await Promise.all([
+            db.orm.public.LeaseRentChange.where((c) =>
+                c.leaseId.in(activeLeaseIds)
+            ).all(),
+            db.orm.public.RentAdjustment.where((a) =>
+                a.leaseId.in(activeLeaseIds)
+            ).all(),
+            db.orm.public.ElectricityReading.where((e) =>
+                e.leaseId.in(activeLeaseIds)
+            ).all(),
+            db.orm.public.Payment.where((p) =>
+                p.leaseId.in(activeLeaseIds)
+            ).all(),
+        ]);
+
+    const groupByLease = <R extends { leaseId: number }>(rows: R[]) => {
+        const map = new Map<number, R[]>();
+        for (const row of rows) {
+            const list = map.get(row.leaseId) ?? [];
+            list.push(row);
+            map.set(row.leaseId, list);
+        }
+        return map;
+    };
+
+    const rentChangesByLease = groupByLease(rentChanges);
+    const adjustmentsByLease = groupByLease(rentAdjustments);
+    const billsByLease = groupByLease(electricityBills);
+    const paymentsByLease = groupByLease(payments);
+
+    return units.map((unit) => {
+        if (unit.status !== "OCCUPIED") {
+            return { ...unit, dues: null };
+        }
+        const activeLease = activeLeaseByUnitId.get(unit.id);
+        if (!activeLease) {
+            return { ...unit, dues: null };
+        }
+
+        const calculated = calculateLeaseDues({
+            agreementStartsOn: activeLease.agreementStartsOn,
+            agreementEndsOn: activeLease.agreementEndsOn,
+            status: activeLease.status,
+            rent: activeLease.rent,
+            openingRentDue: activeLease.openingRentDue,
+            openingElectricityDue: activeLease.openingElectricityDue,
+            rentChanges: rentChangesByLease.get(activeLease.id) ?? [],
+            rentAdjustments: adjustmentsByLease.get(activeLease.id) ?? [],
+            electricityBills: billsByLease.get(activeLease.id) ?? [],
+            payments: paymentsByLease.get(activeLease.id) ?? [],
+        });
+
+        return {
+            ...unit,
+            dues: {
+                rentPending: calculated.rentPending,
+                electricityPending: calculated.electricityPending,
+                totalPending: calculated.totalPending,
+                overdueMonths: calculated.overdueMonths,
+            },
+        };
+    });
+}
 
 export async function GET(request: Request){
     const session= await auth.api.getSession({
@@ -41,7 +137,8 @@ export async function GET(request: Request){
                 {status: 404}
             );
         }
-        return Response.json(unit);
+        const [unitWithDues] = await attachDuesToUnits([unit]);
+        return Response.json(unitWithDues);
     }
     if(!propertyId){
         return Response.json(
@@ -69,7 +166,8 @@ export async function GET(request: Request){
     })
     .all();
 
-    return Response.json(units);
+    const unitsWithDues = await attachDuesToUnits(units);
+    return Response.json(unitsWithDues);
 }
 
 export async function POST(request: Request){
@@ -135,6 +233,19 @@ export async function POST(request: Request){
         );
     }
 
+    const initialMeterReading =
+        body.initialMeterReading === undefined ||
+        body.initialMeterReading === null ||
+        body.initialMeterReading === ""
+            ? 0
+            : Number(body.initialMeterReading);
+    if (!Number.isFinite(initialMeterReading) || initialMeterReading < 0) {
+        return Response.json(
+            { error: "Initial meter reading must be a non-negative number." },
+            { status: 400 }
+        );
+    }
+
     const existingUnit = await db.orm.public.Unit
         .where({
             propertyId,
@@ -152,6 +263,7 @@ export async function POST(request: Request){
         _type: body.type.trim(),
         rent: unitRent,
         status: body.status,
+        initialMeterReading,
         propertyId,
     });
 
@@ -206,6 +318,18 @@ export async function PATCH(request:Request){
             {status: 400}
         )
     }
+    const initialMeterReading =
+        body.initialMeterReading === undefined
+            ? (unit.initialMeterReading ?? 0)
+            : body.initialMeterReading === null || body.initialMeterReading === ""
+                ? 0
+                : Number(body.initialMeterReading);
+    if (!Number.isFinite(initialMeterReading) || initialMeterReading < 0) {
+        return Response.json(
+            { error: "Initial meter reading must be a non-negative number." },
+            { status: 400 }
+        );
+    }
     const existingUnit = await db.orm.public.Unit
     .where({
         propertyId: unit.propertyId,
@@ -227,7 +351,8 @@ export async function PATCH(request:Request){
         number: body.number,
         _type: body.type,
         rent: body.rent,
-        status: body.status
+        status: body.status,
+        initialMeterReading,
     });
     return Response.json({
         updated: true,
@@ -236,6 +361,7 @@ export async function PATCH(request:Request){
         type: body.type,
         rent: body.rent,
         status: body.status,
+        initialMeterReading,
     });
 }
 

@@ -2,6 +2,7 @@ import { db } from "@/prisma/db";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { isDemoUser } from "@/lib/demoGuard";
+import { calculateLeaseDues } from "@/lib/data/dues";
 
 export async function GET(){
     const session = await auth.api.getSession({
@@ -15,13 +16,143 @@ export async function GET(){
         );
     }
 
-    const tenants= await db.orm.public.Tenant
-    .where({
-        userId: session.user.id,
-    })
-    .all();
+    const [tenants, properties] = await Promise.all([
+        db.orm.public.Tenant
+            .where({ userId: session.user.id })
+            .all(),
+        db.orm.public.Property
+            .where({ userId: session.user.id })
+            .all(),
+    ]);
 
-    return Response.json(tenants);
+    if (tenants.length === 0) {
+        return Response.json([]);
+    }
+
+    if (properties.length === 0) {
+        return Response.json(
+            tenants.map((tenant) => ({
+                ...tenant,
+                activeLease: null,
+                dues: null,
+            }))
+        );
+    }
+
+    const propertyIds = properties.map((p) => p.id);
+    const propertyMap = new Map(properties.map((p) => [p.id, p]));
+
+    const units = await db.orm.public.Unit
+        .where((u) => u.propertyId.in(propertyIds))
+        .all();
+
+    if (units.length === 0) {
+        return Response.json(
+            tenants.map((tenant) => ({
+                ...tenant,
+                activeLease: null,
+                dues: null,
+            }))
+        );
+    }
+
+    const unitIds = units.map((u) => u.id);
+    const unitMap = new Map(units.map((u) => [u.id, u]));
+
+    const allLeases = await db.orm.public.Lease
+        .where((l) => l.unitId.in(unitIds))
+        .all();
+
+    const activeLeases = allLeases.filter((l) => l.status === "ACTIVE");
+    const activeLeaseByTenantId = new Map(
+        activeLeases.map((l) => [l.tenantId, l])
+    );
+
+    const activeLeaseIds = activeLeases.map((l) => l.id);
+
+    const [rentChanges, rentAdjustments, electricityBills, payments] =
+        activeLeaseIds.length > 0
+            ? await Promise.all([
+                  db.orm.public.LeaseRentChange.where((c) =>
+                      c.leaseId.in(activeLeaseIds)
+                  ).all(),
+                  db.orm.public.RentAdjustment.where((a) =>
+                      a.leaseId.in(activeLeaseIds)
+                  ).all(),
+                  db.orm.public.ElectricityReading.where((e) =>
+                      e.leaseId.in(activeLeaseIds)
+                  ).all(),
+                  db.orm.public.Payment.where((p) =>
+                      p.leaseId.in(activeLeaseIds)
+                  ).all(),
+              ])
+            : [[], [], [], []];
+
+    const groupByLease = <T extends { leaseId: number }>(rows: T[]) => {
+        const map = new Map<number, T[]>();
+        for (const row of rows) {
+            const list = map.get(row.leaseId) ?? [];
+            list.push(row);
+            map.set(row.leaseId, list);
+        }
+        return map;
+    };
+
+    const rentChangesByLease = groupByLease(rentChanges);
+    const adjustmentsByLease = groupByLease(rentAdjustments);
+    const billsByLease = groupByLease(electricityBills);
+    const paymentsByLease = groupByLease(payments);
+
+    const enrichedTenants = tenants.map((tenant) => {
+        const activeLease = activeLeaseByTenantId.get(tenant.id);
+        if (!activeLease) {
+            return {
+                ...tenant,
+                activeLease: null,
+                dues: null,
+            };
+        }
+
+        const unit = unitMap.get(activeLease.unitId);
+        const property = unit ? propertyMap.get(unit.propertyId) : undefined;
+        if (!unit || !property) {
+            return {
+                ...tenant,
+                activeLease: null,
+                dues: null,
+            };
+        }
+
+        const calculated = calculateLeaseDues({
+            agreementStartsOn: activeLease.agreementStartsOn,
+            agreementEndsOn: activeLease.agreementEndsOn,
+            status: activeLease.status,
+            rent: activeLease.rent,
+            openingRentDue: activeLease.openingRentDue,
+            openingElectricityDue: activeLease.openingElectricityDue,
+            rentChanges: rentChangesByLease.get(activeLease.id) ?? [],
+            rentAdjustments: adjustmentsByLease.get(activeLease.id) ?? [],
+            electricityBills: billsByLease.get(activeLease.id) ?? [],
+            payments: paymentsByLease.get(activeLease.id) ?? [],
+        });
+
+        return {
+            ...tenant,
+            activeLease: {
+                leaseId: activeLease.id,
+                propertyName: property.name,
+                unitNumber: unit.number,
+            },
+            dues: {
+                rentPending: calculated.rentPending,
+                electricityPending: calculated.electricityPending,
+                totalPending: calculated.totalPending,
+                overdueMonths: calculated.overdueMonths,
+            },
+        };
+    });
+
+    return Response.json(enrichedTenants);
 }
 
 export async function POST(request: Request){

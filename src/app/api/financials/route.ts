@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/prisma/db";
 import { headers } from "next/headers";
+import { getEffectiveRentForMonth } from "@/lib/data/dues";
 
 export async function GET(request: Request) {
     const session = await auth.api.getSession({
@@ -72,10 +73,17 @@ export async function GET(request: Request) {
         tenantIds.has(tenant.id)
     );
 
-    const allPayments = await db.orm.public.Payment.all();
-
-    const allElectricityReadings =
-        await db.orm.public.ElectricityReading.all();
+    const [
+        allPayments,
+        allElectricityReadings,
+        allRentChanges,
+        allRentAdjustments,
+    ] = await Promise.all([
+        db.orm.public.Payment.all(),
+        db.orm.public.ElectricityReading.all(),
+        db.orm.public.LeaseRentChange.all(),
+        db.orm.public.RentAdjustment.all(),
+    ]);
 
     const tenantMap = new Map(
         tenants.map((tenant) => [
@@ -195,12 +203,27 @@ export async function GET(request: Request) {
     for (const payment of allPayments) {
         if (
             !userLeaseIds.has(payment.leaseId) ||
-            payment.month !== requestedMonth
+            payment.month !== requestedMonth ||
+            payment.paymentType === "DEPOSIT_REFUND"
         ) {
             continue;
         }
 
         paymentsReceived += Number(payment.amount);
+    }
+
+    const rentChangesByLease = new Map<number, typeof allRentChanges>();
+    for (const change of allRentChanges) {
+        const existing = rentChangesByLease.get(change.leaseId) ?? [];
+        existing.push(change);
+        rentChangesByLease.set(change.leaseId, existing);
+    }
+
+    const rentAdjustmentsByLease = new Map<number, typeof allRentAdjustments>();
+    for (const adj of allRentAdjustments) {
+        const existing = rentAdjustmentsByLease.get(adj.leaseId) ?? [];
+        existing.push(adj);
+        rentAdjustmentsByLease.set(adj.leaseId, existing);
     }
 
     /*
@@ -351,28 +374,52 @@ export async function GET(request: Request) {
                 const payments =
                     paymentsByLease.get(lease.id) ?? [];
 
-                const unitRent = Number(lease.rent);
+                const leaseRentChanges =
+                    rentChangesByLease.get(lease.id) ?? [];
+                const baseEffectiveRent = getEffectiveRentForMonth(
+                    requestedMonth,
+                    Number(lease.rent),
+                    leaseRentChanges
+                );
+                const monthWaiver = (
+                    rentAdjustmentsByLease.get(lease.id) ?? []
+                )
+                    .filter((adj) => adj.month === requestedMonth)
+                    .reduce((sum, adj) => sum + (Number(adj.amount) || 0), 0);
 
-                // Full monthly rent for this applicable lease.
+                const unitRent = Math.max(0, baseEffectiveRent - monthWaiver);
+
+                // Full monthly rent for this applicable lease (after waivers).
                 rentDue += unitRent;
 
                 let unitRentPaid = 0;
                 let unitElectricityPaid = 0;
                 let unitAdvanceReceived = 0;
+                let rentPaidBeforeMonth = 0;
+                let electricityPaidBeforeMonth = 0;
 
                 /*
                  * Calculate payments for this lease only.
                  */
                 for (const payment of payments) {
+                    const amount =
+                        Number(payment.amount);
+
+                    if (payment.month < requestedMonth) {
+                        if (payment.paymentType === "RENT") {
+                            rentPaidBeforeMonth += amount;
+                        } else if (payment.paymentType === "ELECTRICITY") {
+                            electricityPaidBeforeMonth += amount;
+                        }
+                        continue;
+                    }
+
                     if (
                         payment.month !==
                         requestedMonth
                     ) {
                         continue;
                     }
-
-                    const amount =
-                        Number(payment.amount);
 
                     if (payment.paymentType === "RENT") {
                         const isAdvance =
@@ -423,18 +470,29 @@ export async function GET(request: Request) {
 
                 electricityDue += unitElectricityDue;
 
+                const uncollectedOpeningRent = Math.max(
+                    0,
+                    (Number(lease.openingRentDue) || 0) - rentPaidBeforeMonth
+                );
+                const uncollectedOpeningElectricity = Math.max(
+                    0,
+                    (Number(lease.openingElectricityDue) || 0) -
+                        electricityPaidBeforeMonth
+                );
+
                 /*
                  * Calculate outstanding balances independently
-                 * for this lease.
+                 * for this lease, including any uncollected opening dues.
                  */
                 const unitRentPending = Math.max(
-                    unitRent - unitRentPaid,
+                    unitRent + uncollectedOpeningRent - unitRentPaid,
                     0
                 );
 
                 const unitElectricityPending = Math.max(
-                    unitElectricityDue -
-                    unitElectricityPaid,
+                    unitElectricityDue +
+                        uncollectedOpeningElectricity -
+                        unitElectricityPaid,
                     0
                 );
 
