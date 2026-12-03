@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 type UnitDues = {
   rentPending: number;
   electricityPending: number;
+  extraChargesPending: number;
   totalPending: number;
   overdueMonths: number;
 };
@@ -703,7 +704,7 @@ export default function Unit({
                         )}
 
                         {unit.dues && (
-                          <div className="grid grid-cols-3 gap-2 border-t border-gray-200 pt-2.5 dark:border-gray-700">
+                          <div className="grid grid-cols-2 gap-2 border-t border-gray-200 pt-2.5 dark:border-gray-700 sm:grid-cols-4">
                             <div>
                               <p className="text-[11px] text-gray-500 dark:text-gray-400">
                                 Pending Rent
@@ -718,6 +719,14 @@ export default function Unit({
                               </p>
                               <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
                                 {formatCurrency(unit.dues.electricityPending)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                                Extra Charges
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
+                                {formatCurrency(unit.dues.extraChargesPending)}
                               </p>
                             </div>
                             <div>

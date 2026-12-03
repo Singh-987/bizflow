@@ -42,6 +42,7 @@ export type LeaseDuesResult = {
   rentAccrued: number;
   rentPending: number;
   electricityPending: number;
+  extraChargesPending: number;
   totalPending: number;
   overdueMonths: number;
   depositNetHeld: number;
@@ -162,15 +163,21 @@ export function calculateLeaseDues(input: LeaseDuesInput): LeaseDuesResult {
     accruedMonths = listYearMonthsInclusive(startMonth, endMonth);
   }
 
-  const adjustmentsByMonth = new Map<string, number>();
-  let totalAdjustments = 0;
+  const waiversByMonth = new Map<string, number>();
+  let totalWaivers = 0;
+  let extraChargesAccrued = 0;
   for (const adj of rentAdjustments) {
     const amount = Number(adj.amount) || 0;
-    totalAdjustments += amount;
-    adjustmentsByMonth.set(
-      adj.month,
-      (adjustmentsByMonth.get(adj.month) ?? 0) + amount
-    );
+    if (amount < 0) {
+      const waiver = Math.abs(amount);
+      totalWaivers += waiver;
+      waiversByMonth.set(
+        adj.month,
+        (waiversByMonth.get(adj.month) ?? 0) + waiver
+      );
+    } else if (amount > 0) {
+      extraChargesAccrued += amount;
+    }
   }
 
   let rentAccrued = 0;
@@ -186,6 +193,7 @@ export function calculateLeaseDues(input: LeaseDuesInput): LeaseDuesResult {
 
   let rentPaid = 0;
   let electricityPaid = 0;
+  let extraChargesPaid = 0;
   let depositReceived = 0;
   let depositRefunded = 0;
 
@@ -197,6 +205,11 @@ export function calculateLeaseDues(input: LeaseDuesInput): LeaseDuesResult {
         break;
       case "ELECTRICITY":
         electricityPaid += amount;
+        break;
+      case "EXTRA_CHARGE":
+      case "FINE":
+      case "OTHER":
+        extraChargesPaid += amount;
         break;
       case "SECURITY_DEPOSIT":
         depositReceived += amount;
@@ -211,7 +224,7 @@ export function calculateLeaseDues(input: LeaseDuesInput): LeaseDuesResult {
 
   const rentPending = Math.max(
     0,
-    rentAccrued + openingRentDue - totalAdjustments - rentPaid
+    rentAccrued + openingRentDue - totalWaivers - rentPaid
   );
 
   const electricityBilled = electricityBills.reduce(
@@ -223,24 +236,29 @@ export function calculateLeaseDues(input: LeaseDuesInput): LeaseDuesResult {
     electricityBilled + openingElectricityDue - electricityPaid
   );
 
-  const totalPending = rentPending + electricityPending;
+  const extraChargesPending = Math.max(
+    0,
+    extraChargesAccrued - extraChargesPaid
+  );
+
+  const totalPending = rentPending + electricityPending + extraChargesPending;
   const depositNetHeld = depositReceived - depositRefunded;
 
   // Compute overdue months chronologically (FIFO against opening rent due, then each month)
   let overdueMonths = 0;
   if (rentPending > 0 && accruedMonths.length > 0) {
     const accruedSet = new Set(accruedMonths);
-    let unallocatedAdjustments = 0;
-    for (const [month, amount] of adjustmentsByMonth.entries()) {
+    let unallocatedWaivers = 0;
+    for (const [month, amount] of waiversByMonth.entries()) {
       if (!accruedSet.has(month)) {
-        unallocatedAdjustments += amount;
+        unallocatedWaivers += amount;
       }
     }
 
-    let creditRemaining = rentPaid + unallocatedAdjustments - openingRentDue;
+    let creditRemaining = rentPaid + unallocatedWaivers - openingRentDue;
     for (const month of accruedMonths) {
       const monthRent = getEffectiveRentForMonth(month, input.rent, rentChanges);
-      const monthWaiver = adjustmentsByMonth.get(month) ?? 0;
+      const monthWaiver = waiversByMonth.get(month) ?? 0;
       const monthNetDue = Math.max(0, monthRent - monthWaiver);
 
       if (monthNetDue <= 0) continue;
@@ -258,6 +276,7 @@ export function calculateLeaseDues(input: LeaseDuesInput): LeaseDuesResult {
     rentAccrued,
     rentPending,
     electricityPending,
+    extraChargesPending,
     totalPending,
     overdueMonths,
     depositNetHeld,

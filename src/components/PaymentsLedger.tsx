@@ -26,6 +26,8 @@ const getPaymentTypeBadge = (type: string) => {
       return "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800";
     case "ELECTRICITY":
       return "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800";
+    case "EXTRA_CHARGE":
+      return "bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800";
     case "DEPOSIT_REFUND":
       return "bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800";
     default:
@@ -38,18 +40,19 @@ export default function PaymentsLedger({
 }: {
   payments: any[];
 }) {
+  const [currentMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedMonth, setSelectedMonth] = useState("ALL");
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
 
   const availableMonths = useMemo(() => {
-    const months = new Set<string>();
+    const months = new Set<string>([currentMonth]);
     for (const item of payments) {
       if (item?.payment?.month) {
         months.add(String(item.payment.month));
       }
     }
     return [...months].sort((a, b) => b.localeCompare(a));
-  }, [payments]);
+  }, [payments, currentMonth]);
 
   const filteredPayments = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -77,8 +80,72 @@ export default function PaymentsLedger({
     });
   }, [payments, searchQuery, selectedMonth]);
 
+  const totalReceived = useMemo(
+    () =>
+      filteredPayments.reduce(
+        (total, item) =>
+          item?.payment?.paymentType === "DEPOSIT_REFUND"
+            ? total
+            : total + Number(item?.payment?.amount ?? 0),
+        0
+      ),
+    [filteredPayments]
+  );
+
+  const rentPaymentsCount = useMemo(
+    () =>
+      filteredPayments.filter(
+        (item) => item?.payment?.paymentType === "RENT"
+      ).length,
+    [filteredPayments]
+  );
+
+  const electricityPaymentsCount = useMemo(
+    () =>
+      filteredPayments.filter(
+        (item) => item?.payment?.paymentType === "ELECTRICITY"
+      ).length,
+    [filteredPayments]
+  );
+
+  const totalReceivedHeading =
+    selectedMonth === "ALL"
+      ? "TOTAL RECEIVED (ALL TIME)"
+      : `TOTAL RECEIVED (${formatMonthLabel(selectedMonth).toUpperCase()})`;
+
   return (
-    <section className="space-y-4">
+    <div className="space-y-6">
+      {/* Metric Cards */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
+            {totalReceivedHeading}
+          </p>
+          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+            {formatCurrency(totalReceived)}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
+            Rent Payments
+          </p>
+          <p className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+            {rentPaymentsCount}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
+            Electricity Payments
+          </p>
+          <p className="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400">
+            {electricityPaymentsCount}
+          </p>
+        </div>
+      </section>
+
+      <section className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
           Payment Records ({filteredPayments.length})
@@ -225,6 +292,7 @@ export default function PaymentsLedger({
           </article>
         ))
       )}
-    </section>
+      </section>
+    </div>
   );
 }

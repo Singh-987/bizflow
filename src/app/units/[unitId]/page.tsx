@@ -10,6 +10,7 @@ import { useEffect, useState, useTransition } from "react";
 type UnitDues = {
   rentPending: number;
   electricityPending: number;
+  extraChargesPending: number;
   totalPending: number;
   overdueMonths: number;
 };
@@ -378,7 +379,7 @@ export default function UnitDetails({
                 )}
 
                 {activeDues && (
-                  <div className="grid grid-cols-3 gap-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+                  <div className="grid grid-cols-2 gap-3 border-t border-gray-200 pt-3 dark:border-gray-700 sm:grid-cols-4">
                     <div>
                       <p className="text-xs text-gray-500 dark:text-gray-400">Pending Rent</p>
                       <p className="mt-0.5 text-base font-semibold text-gray-900 dark:text-white">
@@ -389,6 +390,12 @@ export default function UnitDetails({
                       <p className="text-xs text-gray-500 dark:text-gray-400">Pending Electricity</p>
                       <p className="mt-0.5 text-base font-semibold text-gray-900 dark:text-white">
                         ₹{Number(activeDues.electricityPending).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Extra Charges / Fines</p>
+                      <p className="mt-0.5 text-base font-semibold text-gray-900 dark:text-white">
+                        ₹{Number(activeDues.extraChargesPending ?? 0).toLocaleString("en-IN")}
                       </p>
                     </div>
                     <div>

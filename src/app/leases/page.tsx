@@ -217,7 +217,7 @@ export default async function LeasesPage({
                           </span>
                         )}
                       </div>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                         <div>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             Rent Pending
@@ -232,6 +232,14 @@ export default async function LeasesPage({
                           </p>
                           <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
                             {formatCurrency(lease.dues.electricityPending)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Extra Charges / Fines
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                            {formatCurrency(lease.dues.extraChargesPending)}
                           </p>
                         </div>
                         <div>
@@ -309,6 +317,78 @@ export default async function LeasesPage({
                           leaseId={String(lease.id)}
                           initialBills={billsByLease.get(lease.id) ?? []}
                         />
+
+                        {/* Adjustments & Waivers History */}
+                        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6 xl:col-span-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+                            <div>
+                              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                                Adjustments &amp; Waivers History
+                              </h3>
+                              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                {lease.rentAdjustments.length}{" "}
+                                {lease.rentAdjustments.length === 1 ? "record" : "records"}
+                              </p>
+                            </div>
+                          </div>
+
+                          {lease.rentAdjustments.length === 0 ? (
+                            <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center dark:border-slate-800">
+                              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                No waivers or extra charges recorded
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="mt-4 space-y-2.5">
+                              {[...lease.rentAdjustments]
+                                .sort(
+                                  (a, b) =>
+                                    b.month.localeCompare(a.month) || b.id - a.id
+                                )
+                                .map((adj) => {
+                                  const isCharge = Number(adj.amount) > 0;
+                                  const absAmount = Math.abs(Number(adj.amount) || 0);
+                                  return (
+                                    <div
+                                      key={adj.id}
+                                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-800/40"
+                                    >
+                                      <div className="flex flex-wrap items-center gap-2.5">
+                                        <span
+                                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                                            isCharge
+                                              ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+                                              : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                          }`}
+                                        >
+                                          {isCharge ? "CHARGE / FINE" : "WAIVER"}
+                                        </span>
+                                        <span className="font-medium text-slate-800 dark:text-slate-200">
+                                          {formatMonthLabel(adj.month)}
+                                        </span>
+                                        {adj.reason && (
+                                          <span className="text-slate-600 dark:text-slate-400">
+                                            · {adj.reason}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <span
+                                        className={`text-sm font-bold ${
+                                          isCharge
+                                            ? "text-rose-600 dark:text-rose-400"
+                                            : "text-emerald-600 dark:text-emerald-400"
+                                        }`}
+                                      >
+                                        {isCharge ? "+" : "-"}
+                                        {formatCurrency(absAmount)}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

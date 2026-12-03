@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 const VALID_PAYMENT_TYPES = [
     "RENT",
     "ELECTRICITY",
+    "EXTRA_CHARGE",
     "SECURITY_DEPOSIT",
     "DEPOSIT_REFUND",
 ] as const;

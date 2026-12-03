@@ -324,6 +324,9 @@ return (
                     >
                       Electricity
                     </option>
+                    <option value="EXTRA_CHARGE">
+                      Extra Charge / Fine
+                    </option>
                     <option value="SECURITY_DEPOSIT">
                       Security Deposit
                     </option>

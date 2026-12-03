@@ -425,8 +425,16 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const amount = Number(body.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const adjustmentType = body.type === undefined ? "WAIVER" : body.type;
+    if (adjustmentType !== "CHARGE" && adjustmentType !== "WAIVER") {
+      return Response.json(
+        { error: "Adjustment type must be CHARGE or WAIVER." },
+        { status: 400 }
+      );
+    }
+
+    const rawAmount = Number(body.amount);
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
       return Response.json(
         { error: "Adjustment amount must be a positive number." },
         { status: 400 }
@@ -437,11 +445,20 @@ export async function PATCH(request: Request) {
       typeof body.reason === "string" && body.reason.trim()
         ? body.reason.trim()
         : null;
+    if (!reason) {
+      return Response.json(
+        { error: "Reason is required." },
+        { status: 400 }
+      );
+    }
+
+    const signedAmount =
+      adjustmentType === "CHARGE" ? Math.abs(rawAmount) : -Math.abs(rawAmount);
 
     const adjustment = await db.orm.public.RentAdjustment.create({
       leaseId,
       month,
-      amount,
+      amount: signedAmount,
       reason,
     });
 

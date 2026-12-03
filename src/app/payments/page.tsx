@@ -7,9 +7,6 @@ import { getPaymentsForUser } from "@/lib/data/payment";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-const formatCurrency = (amount: number | string | null | undefined) =>
-  `₹${Number(amount ?? 0).toLocaleString("en-IN")}`;
-
 export default async function PaymentsPage({
   searchParams,
 }: {
@@ -35,22 +32,6 @@ export default async function PaymentsPage({
       new Date(a.payment?.paidOn ?? 0).getTime()
   );
 
-  const totalReceived = payments.reduce(
-    (total: number, item: any) =>
-      item.payment?.paymentType === "DEPOSIT_REFUND"
-        ? total
-        : total + Number(item.payment?.amount ?? 0),
-    0
-  );
-
-  const rentPaymentsCount = payments.filter(
-    (item: any) => item.payment?.paymentType === "RENT"
-  ).length;
-
-  const electricityPaymentsCount = payments.filter(
-    (item: any) => item.payment?.paymentType === "ELECTRICITY"
-  ).length;
-
   return (
     <AppShell>
       <LeaseHighlight targetId={highlightId} />
@@ -70,37 +51,7 @@ export default async function PaymentsPage({
           <PaymentsPageForm />
         </div>
 
-        {/* Metric Cards */}
-        <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
-              Total Received
-            </p>
-            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-              {formatCurrency(totalReceived)}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
-              Rent Payments
-            </p>
-            <p className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-              {rentPaymentsCount}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
-              Electricity Payments
-            </p>
-            <p className="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400">
-              {electricityPaymentsCount}
-            </p>
-          </div>
-        </section>
-
-        {/* Payment History List */}
+        {/* Payment History List & Filtered Metric Cards */}
         <PaymentsLedger payments={sortedPayments} />
       </main>
     </AppShell>

@@ -381,10 +381,16 @@ export async function GET(request: Request) {
                     Number(lease.rent),
                     leaseRentChanges
                 );
-                const monthWaiver = (
+                const leaseAdjustmentsForMonth = (
                     rentAdjustmentsByLease.get(lease.id) ?? []
-                )
-                    .filter((adj) => adj.month === requestedMonth)
+                ).filter((adj) => adj.month === requestedMonth);
+
+                const monthWaiver = leaseAdjustmentsForMonth
+                    .filter((adj) => (Number(adj.amount) || 0) < 0)
+                    .reduce((sum, adj) => sum + Math.abs(Number(adj.amount) || 0), 0);
+
+                const monthExtraCharges = leaseAdjustmentsForMonth
+                    .filter((adj) => (Number(adj.amount) || 0) > 0)
                     .reduce((sum, adj) => sum + (Number(adj.amount) || 0), 0);
 
                 const unitRent = Math.max(0, baseEffectiveRent - monthWaiver);
@@ -394,6 +400,7 @@ export async function GET(request: Request) {
 
                 let unitRentPaid = 0;
                 let unitElectricityPaid = 0;
+                let unitExtraChargesPaid = 0;
                 let unitAdvanceReceived = 0;
                 let rentPaidBeforeMonth = 0;
                 let electricityPaidBeforeMonth = 0;
@@ -444,6 +451,14 @@ export async function GET(request: Request) {
                         payment.paymentType === "ELECTRICITY"
                     ) {
                         unitElectricityPaid += amount;
+                    }
+
+                    if (
+                        payment.paymentType === "EXTRA_CHARGE" ||
+                        payment.paymentType === "FINE" ||
+                        payment.paymentType === "OTHER"
+                    ) {
+                        unitExtraChargesPaid += amount;
                     }
                 }
 
@@ -496,15 +511,21 @@ export async function GET(request: Request) {
                     0
                 );
 
+                const unitExtraChargesPending = Math.max(
+                    monthExtraCharges - unitExtraChargesPaid,
+                    0
+                );
+
                 const unitTotalDue =
-                    unitRent + unitElectricityDue;
+                    unitRent + unitElectricityDue + monthExtraCharges;
 
                 const unitTotalPaid =
-                    unitRentPaid + unitElectricityPaid;
+                    unitRentPaid + unitElectricityPaid + unitExtraChargesPaid;
 
                 const unitTotalPending =
                     unitRentPending +
-                    unitElectricityPending;
+                    unitElectricityPending +
+                    unitExtraChargesPending;
 
                 /*
                  * Keep a separate row for each lease.
@@ -543,7 +564,8 @@ export async function GET(request: Request) {
                         unitTotalPending === 0
                             ? "PAID"
                             : unitRentPaid > 0 ||
-                              unitElectricityPaid > 0
+                              unitElectricityPaid > 0 ||
+                              unitExtraChargesPaid > 0
                                 ? "PARTIAL"
                                 : "DUE",
                 });

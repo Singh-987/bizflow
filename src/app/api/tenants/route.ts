@@ -146,6 +146,7 @@ export async function GET(){
             dues: {
                 rentPending: calculated.rentPending,
                 electricityPending: calculated.electricityPending,
+                extraChargesPending: calculated.extraChargesPending,
                 totalPending: calculated.totalPending,
                 overdueMonths: calculated.overdueMonths,
             },

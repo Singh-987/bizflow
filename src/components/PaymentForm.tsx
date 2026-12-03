@@ -220,6 +220,7 @@ export default function PaymentForm({
               >
                 <option value="RENT">Rent</option>
                 <option value="ELECTRICITY">Electricity</option>
+                <option value="EXTRA_CHARGE">Extra Charge / Fine</option>
                 <option value="SECURITY_DEPOSIT">Security Deposit</option>
                 <option value="DEPOSIT_REFUND">Deposit Refund</option>
               </select>

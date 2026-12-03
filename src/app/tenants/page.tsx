@@ -15,6 +15,7 @@ type TenantActiveLease = {
 type TenantDues = {
   rentPending: number;
   electricityPending: number;
+  extraChargesPending: number;
   totalPending: number;
   overdueMonths: number;
 };
@@ -129,12 +130,19 @@ export default function Tenants() {
   async function handleCopyReminder(tenant: Tenant) {
     if (!tenant.activeLease || !tenant.dues) return;
     const { propertyName, unitNumber } = tenant.activeLease;
-    const { rentPending, electricityPending, totalPending, overdueMonths } = tenant.dues;
+    const {
+      rentPending,
+      electricityPending,
+      extraChargesPending,
+      totalPending,
+      overdueMonths,
+    } = tenant.dues;
     const lines = [
       `Hi ${tenant.name},`,
       `Payment reminder for ${propertyName}, Unit ${unitNumber}:`,
       `- Pending Rent: ${formatCurrency(rentPending)}`,
       `- Pending Electricity: ${formatCurrency(electricityPending)}`,
+      `- Extra Charges / Fines: ${formatCurrency(extraChargesPending)}`,
       `- Total Pending: ${formatCurrency(totalPending)}`,
     ];
     if (overdueMonths > 0) {
@@ -547,6 +555,8 @@ export default function Tenants() {
                 return (
                   <article
                     id={`tenant-${tenant.id}`}
+                    data-id={String(tenant.id)}
+                    data-tenant-id={String(tenant.id)}
                     key={tenant.id}
                     className={`rounded-xl border bg-white p-4 shadow-sm transition-all dark:bg-gray-800 sm:p-5 ${
                       isCurrentEdit
@@ -605,7 +615,7 @@ export default function Tenants() {
                             </span>
                           )}
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                           <div>
                             <p className="text-[11px] text-gray-500 dark:text-gray-400">
                               Pending Rent
@@ -620,6 +630,14 @@ export default function Tenants() {
                             </p>
                             <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
                               {formatCurrency(tenant.dues.electricityPending)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                              Extra Charges / Fines
+                            </p>
+                            <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
+                              {formatCurrency(tenant.dues.extraChargesPending)}
                             </p>
                           </div>
                           <div>

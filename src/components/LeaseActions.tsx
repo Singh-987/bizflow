@@ -14,6 +14,7 @@ type LeaseMember = {
 type LeaseDuesSummary = {
   rentPending: number;
   electricityPending: number;
+  extraChargesPending: number;
   totalPending: number;
   overdueMonths: number;
   depositNetHeld: number;
@@ -54,7 +55,7 @@ export default function LeaseActions({
 }: LeaseActionsProps) {
   const router = useRouter();
   const [activePanel, setActivePanel] = useState<
-    "extend" | "rent" | "adjust" | "member" | "end" | null
+    "extend" | "rent" | "adjust" | "charge" | "member" | "end" | null
   >(null);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -88,6 +89,7 @@ export default function LeaseActions({
       `Balance summary for ${propertyName}, Unit ${unitNumber}:`,
       `- Pending Rent: ${formatCurrency(dues.rentPending)}`,
       `- Pending Electricity: ${formatCurrency(dues.electricityPending)}`,
+      `- Extra Charges / Fines: ${formatCurrency(dues.extraChargesPending)}`,
       `- Total Pending: ${formatCurrency(dues.totalPending)}`,
     ];
     if (dues.overdueMonths > 0) {
@@ -213,18 +215,26 @@ export default function LeaseActions({
     }
   }
 
-  async function addAdjustment() {
+  async function addAdjustment(type: "WAIVER" | "CHARGE") {
     const parsedAmount = Number(adjustAmount);
     if (!adjustMonth) {
-      alert("Adjustment month is required.");
+      alert("Month is required.");
       return;
     }
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      alert("Waiver / adjustment amount must be greater than 0.");
+      alert(
+        type === "CHARGE"
+          ? "Charge / fine amount must be greater than 0."
+          : "Waiver amount must be greater than 0."
+      );
+      return;
+    }
+    if (!adjustReason.trim()) {
+      alert("Reason is required.");
       return;
     }
 
-    setLoadingAction("adjust");
+    setLoadingAction(type === "CHARGE" ? "charge" : "adjust");
     try {
       const response = await fetch("/api/leases", {
         method: "PATCH",
@@ -232,15 +242,16 @@ export default function LeaseActions({
         body: JSON.stringify({
           leaseId,
           action: "ADD_ADJUSTMENT",
+          type,
           month: adjustMonth,
           amount: parsedAmount,
-          reason: adjustReason.trim() || null,
+          reason: adjustReason.trim(),
         }),
       });
 
       const text = await response.text();
       if (!response.ok) {
-        alert(`Error ${response.status}: ${text || "Failed to add adjustment"}`);
+        alert(`Error ${response.status}: ${text || "Failed to save adjustment"}`);
         return;
       }
 
@@ -250,7 +261,7 @@ export default function LeaseActions({
       router.refresh();
     } catch (error) {
       console.error("ADD ADJUSTMENT ERROR:", error);
-      alert("Something went wrong while adding adjustment.");
+      alert("Something went wrong while saving adjustment.");
     } finally {
       setLoadingAction(null);
     }
@@ -332,7 +343,10 @@ export default function LeaseActions({
   const isBusy = loadingAction !== null;
   const isEnded = status === "ENDED";
   const netSettlement =
-    dues.rentPending + dues.electricityPending - dues.depositNetHeld;
+    dues.rentPending +
+    dues.electricityPending +
+    dues.extraChargesPending -
+    dues.depositNetHeld;
 
   return (
     <div className="w-full space-y-3">
@@ -490,6 +504,17 @@ export default function LeaseActions({
             <button
               type="button"
               onClick={() =>
+                setActivePanel(activePanel === "charge" ? null : "charge")
+              }
+              disabled={isBusy}
+              className="rounded-lg border border-rose-200 px-3 py-1.5 text-sm font-medium text-rose-700 transition hover:bg-rose-50 active:scale-[0.98] disabled:opacity-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-950"
+            >
+              + Add Charge / Fine
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
                 setActivePanel(activePanel === "end" ? null : "end")
               }
               disabled={isBusy}
@@ -610,7 +635,7 @@ export default function LeaseActions({
             />
             <input
               type="text"
-              placeholder="Reason (e.g. Repair credit)"
+              placeholder="Reason * (e.g. Repair credit)"
               value={adjustReason}
               onChange={(e) => setAdjustReason(e.target.value)}
               disabled={isBusy}
@@ -620,11 +645,65 @@ export default function LeaseActions({
           <div className="mt-2.5 flex items-center gap-2">
             <button
               type="button"
-              onClick={() => void addAdjustment()}
+              onClick={() => void addAdjustment("WAIVER")}
               disabled={isBusy}
               className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
             >
               {loadingAction === "adjust" ? "Saving..." : "Apply Waiver"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePanel(null)}
+              disabled={isBusy}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Inline Add Charge / Fine Panel */}
+      {activePanel === "charge" && !isEnded && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 dark:border-rose-900 dark:bg-rose-950/20">
+          <p className="mb-2 text-xs font-semibold text-rose-900 dark:text-rose-300">
+            Add Extra Charge / Fine
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            <input
+              type="month"
+              value={adjustMonth}
+              onChange={(e) => setAdjustMonth(e.target.value)}
+              disabled={isBusy}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white [color-scheme:light] dark:[color-scheme:dark]"
+            />
+            <input
+              type="number"
+              min="1"
+              step="0.01"
+              placeholder="Charge Amount (₹) *"
+              value={adjustAmount}
+              onChange={(e) => setAdjustAmount(e.target.value)}
+              disabled={isBusy}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+            <input
+              type="text"
+              placeholder="Reason * (e.g. Repair cost, Late fine)"
+              value={adjustReason}
+              onChange={(e) => setAdjustReason(e.target.value)}
+              disabled={isBusy}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+          </div>
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void addAdjustment("CHARGE")}
+              disabled={isBusy}
+              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+            >
+              {loadingAction === "charge" ? "Saving..." : "Add Charge / Fine"}
             </button>
             <button
               type="button"
@@ -648,7 +727,7 @@ export default function LeaseActions({
             Review the final settlement before ending this lease and marking the unit vacant.
           </p>
 
-          <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg border border-red-200/80 bg-white p-3 text-xs dark:border-red-900/60 dark:bg-slate-900 sm:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg border border-red-200/80 bg-white p-3 text-xs dark:border-red-900/60 dark:bg-slate-900 sm:grid-cols-5">
             <div>
               <p className="text-slate-500 dark:text-slate-400">Pending Rent</p>
               <p className="mt-0.5 font-semibold text-slate-900 dark:text-white">
@@ -659,6 +738,12 @@ export default function LeaseActions({
               <p className="text-slate-500 dark:text-slate-400">Pending Electricity</p>
               <p className="mt-0.5 font-semibold text-slate-900 dark:text-white">
                 {formatCurrency(dues.electricityPending)}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-500 dark:text-slate-400">Extra Charges / Fines</p>
+              <p className="mt-0.5 font-semibold text-slate-900 dark:text-white">
+                {formatCurrency(dues.extraChargesPending)}
               </p>
             </div>
             <div>

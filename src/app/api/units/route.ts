@@ -6,6 +6,7 @@ import { calculateLeaseDues } from "@/lib/data/dues";
 type UnitDuesSummary = {
     rentPending: number;
     electricityPending: number;
+    extraChargesPending: number;
     totalPending: number;
     overdueMonths: number;
 } | null;
@@ -91,6 +92,7 @@ async function attachDuesToUnits<T extends { id: number; status: string }>(
             dues: {
                 rentPending: calculated.rentPending,
                 electricityPending: calculated.electricityPending,
+                extraChargesPending: calculated.extraChargesPending,
                 totalPending: calculated.totalPending,
                 overdueMonths: calculated.overdueMonths,
             },
