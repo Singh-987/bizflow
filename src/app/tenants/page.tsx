@@ -2,6 +2,7 @@
 
 import AppShell from "@/components/layout/AppShell";
 import LeaseHighlight from "@/components/LeaseHighlight";
+import { compareNatural } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -549,7 +550,29 @@ export default function Tenants() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {tenants.map((tenant) => {
+              {[...tenants]
+                .sort((a, b) => {
+                  if (a.activeLease && b.activeLease) {
+                    const propDiff = compareNatural(
+                      a.activeLease.propertyName,
+                      b.activeLease.propertyName
+                    );
+                    if (propDiff !== 0) return propDiff;
+
+                    const unitDiff = compareNatural(
+                      a.activeLease.unitNumber,
+                      b.activeLease.unitNumber
+                    );
+                    if (unitDiff !== 0) return unitDiff;
+                  } else if (a.activeLease) {
+                    return -1;
+                  } else if (b.activeLease) {
+                    return 1;
+                  }
+
+                  return compareNatural(a.name, b.name);
+                })
+                .map((tenant) => {
                 const isRevealed = revealedIds.has(tenant.id);
                 const isCurrentEdit = selectedTenantId === tenant.id;
                 return (

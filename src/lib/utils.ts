@@ -11,3 +11,13 @@ export function formatDate(dateString: string | null | undefined): string {
     timeZone: "UTC",
   });
 }
+
+export function compareNatural(
+  a: string | number | null | undefined,
+  b: string | number | null | undefined
+): number {
+  return String(a ?? "").localeCompare(String(b ?? ""), undefined, {
+    numeric: true,
+    sensitivity: "base",
+  });
+}

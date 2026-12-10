@@ -2,6 +2,7 @@ import { db } from "@/prisma/db";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { calculateLeaseDues } from "@/lib/data/dues";
+import { compareNatural } from "@/lib/utils";
 
 type UnitDuesSummary = {
     rentPending: number;
@@ -167,6 +168,8 @@ export async function GET(request: Request){
         propertyId,
     })
     .all();
+
+    units.sort((a, b) => compareNatural(a.number, b.number));
 
     const unitsWithDues = await attachDuesToUnits(units);
     return Response.json(unitsWithDues);

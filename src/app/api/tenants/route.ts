@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { isDemoUser } from "@/lib/demoGuard";
 import { calculateLeaseDues } from "@/lib/data/dues";
+import { compareNatural } from "@/lib/utils";
 
 export async function GET(){
     const session = await auth.api.getSession({
@@ -151,6 +152,28 @@ export async function GET(){
                 overdueMonths: calculated.overdueMonths,
             },
         };
+    });
+
+    enrichedTenants.sort((a, b) => {
+        if (a.activeLease && b.activeLease) {
+            const propDiff = compareNatural(
+                a.activeLease.propertyName,
+                b.activeLease.propertyName
+            );
+            if (propDiff !== 0) return propDiff;
+
+            const unitDiff = compareNatural(
+                a.activeLease.unitNumber,
+                b.activeLease.unitNumber
+            );
+            if (unitDiff !== 0) return unitDiff;
+        } else if (a.activeLease) {
+            return -1;
+        } else if (b.activeLease) {
+            return 1;
+        }
+
+        return compareNatural(a.name, b.name);
     });
 
     return Response.json(enrichedTenants);

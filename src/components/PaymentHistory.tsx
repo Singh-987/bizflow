@@ -37,7 +37,26 @@ export default function PaymentHistory({
 }) {
   const [showAll, setShowAll] = useState(false);
 
-  const visiblePayments = showAll ? payments : payments.slice(0, 1);
+  const sortedPayments = [...payments].sort((a, b) => {
+    const paidOnDiff =
+      new Date(b.payment?.paidOn ?? 0).getTime() -
+      new Date(a.payment?.paidOn ?? 0).getTime();
+    if (paidOnDiff !== 0) return paidOnDiff;
+
+    const monthDiff = (b.payment?.month ?? "").localeCompare(
+      a.payment?.month ?? ""
+    );
+    if (monthDiff !== 0) return monthDiff;
+
+    const createdDiff =
+      new Date(b.payment?.createdAt ?? 0).getTime() -
+      new Date(a.payment?.createdAt ?? 0).getTime();
+    if (createdDiff !== 0) return createdDiff;
+
+    return Number(b.id) - Number(a.id);
+  });
+
+  const visiblePayments = showAll ? sortedPayments : sortedPayments.slice(0, 1);
 
   return (
     <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">

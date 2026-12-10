@@ -11,7 +11,7 @@ import LeaseHighlight from "@/components/LeaseHighlight";
 import ElectricityBillHistory from "@/components/ElectricBillHistory";
 import { getPaymentsForUser } from "@/lib/data/payment";
 import { getLeasesForUser, getElectricityBillsForUser } from "@/lib/data/leases";
-import { formatDate } from "@/lib/utils";
+import { formatDate, compareNatural } from "@/lib/utils";
 
 const formatCurrency = (amount: number | string | null | undefined) =>
   `₹${Number(amount ?? 0).toLocaleString("en-IN")}`;
@@ -147,20 +147,20 @@ export default async function LeasesPage({
   />
             {[...leases]
   .sort((a, b) => {
+    const propertyDiff = compareNatural(a.property.name, b.property.name);
+    if (propertyDiff !== 0) return propertyDiff;
+
+    const unitDiff = compareNatural(a.unit.number, b.unit.number);
+    if (unitDiff !== 0) return unitDiff;
+
     const statusOrder: Record<string, number> = {
       ACTIVE: 1,
       UPCOMING: 2,
       ENDED: 3,
     };
-    const statusDiff = statusOrder[a.status] - statusOrder[b.status];
+    const statusDiff =
+      (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99);
     if (statusDiff !== 0) return statusDiff;
-
-    const propertyDiff = a.property.name.localeCompare(b.property.name);
-    if (propertyDiff !== 0) return propertyDiff;
-
-    const unitA = Number(a.unit.number);
-    const unitB = Number(b.unit.number);
-    if (unitA !== unitB) return unitA - unitB;
 
     return (
       new Date(b.agreementStartsOn).getTime() -
@@ -343,7 +343,10 @@ export default async function LeasesPage({
                               {[...lease.rentAdjustments]
                                 .sort(
                                   (a, b) =>
-                                    b.month.localeCompare(a.month) || b.id - a.id
+                                    b.month.localeCompare(a.month) ||
+                                    new Date(b.createdAt).getTime() -
+                                      new Date(a.createdAt).getTime() ||
+                                    b.id - a.id
                                 )
                                 .map((adj) => {
                                   const isCharge = Number(adj.amount) > 0;

@@ -1,6 +1,7 @@
 "use client";
 
 import AppShell from "@/components/layout/AppShell";
+import { compareNatural } from "@/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useTransition } from "react";
 
@@ -87,7 +88,10 @@ function CreateLeaseContent() {
         ]);
 
         if (!cancelled) {
-          setProperties(Array.isArray(propertiesData) ? propertiesData : []);
+          const sortedProperties = Array.isArray(propertiesData)
+            ? [...propertiesData].sort((a, b) => compareNatural(a.name, b.name))
+            : [];
+          setProperties(sortedProperties);
           setTenants(Array.isArray(tenantsData) ? tenantsData : []);
         }
       } catch (error) {
@@ -178,12 +182,15 @@ function CreateLeaseContent() {
         const data = await response.json();
 
         if (!cancelled && Array.isArray(data)) {
-          setUnits(data);
+          const sortedUnits = [...data].sort((a: Unit, b: Unit) =>
+            compareNatural(a.number, b.number)
+          );
+          setUnits(sortedUnits);
 
           // If a preselected unit belongs to this property, ensure it stays selected
           if (
             preselectedUnitId &&
-            data.some((u: Unit) => u.id === Number(preselectedUnitId))
+            sortedUnits.some((u: Unit) => u.id === Number(preselectedUnitId))
           ) {
             setUnitId(preselectedUnitId);
           }

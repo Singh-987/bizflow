@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 export type ElectricityBillRecord = {
   id: number | string;
   month: string;
+  createdAt?: string | Date;
   meterChanged?: boolean;
   previousReading: number | string;
   currentReading: number | string;
@@ -12,6 +13,21 @@ export type ElectricityBillRecord = {
   perUnitCharge: number | string;
   electricityBill: number | string;
 };
+
+function sortBillsNewestFirst(
+  list: ElectricityBillRecord[]
+): ElectricityBillRecord[] {
+  return [...list].sort((a, b) => {
+    const monthDiff = b.month.localeCompare(a.month);
+    if (monthDiff !== 0) return monthDiff;
+    if (a.createdAt && b.createdAt) {
+      const createdDiff =
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (createdDiff !== 0) return createdDiff;
+    }
+    return Number(b.id) - Number(a.id);
+  });
+}
 function formatMonthLabel(monthStr: string): string {
   if (!monthStr) return "-";
   const [year, monthPart] = monthStr.split("-");
@@ -32,7 +48,9 @@ export default function ElectricityBillHistory({
   leaseId: string;
   initialBills?: ElectricityBillRecord[];
 }) {
-  const [bills, setBills] = useState<ElectricityBillRecord[]>(initialBills);
+  const [bills, setBills] = useState<ElectricityBillRecord[]>(() =>
+    sortBillsNewestFirst(initialBills)
+  );
   const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -47,9 +65,7 @@ export default function ElectricityBillHistory({
           (item: any) =>
             String(item.lease?.id ?? item.leaseId) === String(leaseId)
         );
-        const sortedBills = [...(lease?.bills ?? [])].sort((a, b) =>
-          b.month.localeCompare(a.month)
-        );
+        const sortedBills = sortBillsNewestFirst(lease?.bills ?? []);
         setBills(sortedBills);
       } catch (error) {
         console.error("LOAD ELECTRICITY BILLS ERROR:", error);

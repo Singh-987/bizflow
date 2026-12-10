@@ -2,6 +2,7 @@ import {db} from "@/prisma/db";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { isDemoUser } from "@/lib/demoGuard";
+import { compareNatural } from "@/lib/utils";
 
 export async function POST(request: Request){
     const session = await auth.api.getSession({
@@ -58,6 +59,8 @@ const properties = await db.orm.public.Property
         isArchived: archived,
     })
     .all();
+
+properties.sort((a, b) => compareNatural(a.name, b.name));
 
 return Response.json(properties);
 

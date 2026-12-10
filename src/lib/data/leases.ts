@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/prisma/db";
 import { calculateLeaseDues, type LeaseDuesResult } from "@/lib/data/dues";
+import { compareNatural } from "@/lib/utils";
 
 function getTodayDate() {
   const now = new Date();
@@ -210,6 +211,29 @@ export async function getLeasesForUser(userId: string): Promise<LeaseListItem[]>
     await Promise.allSettled(updates);
   }
 
+  const statusOrder: Record<string, number> = {
+    ACTIVE: 1,
+    UPCOMING: 2,
+    ENDED: 3,
+  };
+
+  leases.sort((a, b) => {
+    const propertyDiff = compareNatural(a.property.name, b.property.name);
+    if (propertyDiff !== 0) return propertyDiff;
+
+    const unitDiff = compareNatural(a.unit.number, b.unit.number);
+    if (unitDiff !== 0) return unitDiff;
+
+    const statusDiff =
+      (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99);
+    if (statusDiff !== 0) return statusDiff;
+
+    return (
+      new Date(b.agreementStartsOn).getTime() -
+      new Date(a.agreementStartsOn).getTime()
+    );
+  });
+
   return leases;
 }
 
@@ -231,6 +255,13 @@ export async function getElectricityBillsForUser(userId: string) {
     const bills = await db.orm.public.ElectricityReading.where((b) =>
       b.leaseId.in(leaseIds)
     ).all();
+
+    bills.sort(
+      (a, b) =>
+        b.month.localeCompare(a.month) ||
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() ||
+        Number(b.id) - Number(a.id)
+    );
 
     return bills;
   } catch (error) {

@@ -1,6 +1,7 @@
 "use client";
 
 import LeaseHighlight from "@/components/LeaseHighlight";
+import { compareNatural } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -461,7 +462,9 @@ export default function PropertiesClient() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {properties.map((property) => {
+            {[...properties]
+              .sort((a, b) => compareNatural(a.name, b.name))
+              .map((property) => {
               const isCurrentEdit = selectedPropertyId === property.id;
 
               return (
@@ -562,7 +565,9 @@ export default function PropertiesClient() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {archivedProperties.map((property) => (
+            {[...archivedProperties]
+              .sort((a, b) => compareNatural(a.name, b.name))
+              .map((property) => (
               <article
                 key={property.id}
                 className="rounded-xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-900"

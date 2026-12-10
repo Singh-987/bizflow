@@ -496,25 +496,46 @@ export async function GET(request: Request) {
                 );
 
                 /*
-                 * Calculate outstanding balances independently
-                 * for this lease, including any uncollected opening dues.
+                 * Calculate outstanding balances for this lease, including
+                 * any uncollected opening dues, and cascade negative
+                 * RentAdjustment waivers across rent -> electricity -> extra charges.
                  */
-                const unitRentPending = Math.max(
-                    unitRent + uncollectedOpeningRent - unitRentPaid,
+                const rawRentPending = Math.max(
+                    baseEffectiveRent + uncollectedOpeningRent - unitRentPaid,
                     0
                 );
 
-                const unitElectricityPending = Math.max(
+                const rawElectricityPending = Math.max(
                     unitElectricityDue +
                         uncollectedOpeningElectricity -
                         unitElectricityPaid,
                     0
                 );
 
-                const unitExtraChargesPending = Math.max(
+                const rawExtraChargesPending = Math.max(
                     monthExtraCharges - unitExtraChargesPaid,
                     0
                 );
+
+                let remainingWaiver = monthWaiver;
+                const appliedToRent = Math.min(rawRentPending, remainingWaiver);
+                const unitRentPending = rawRentPending - appliedToRent;
+                remainingWaiver -= appliedToRent;
+
+                const appliedToElectricity = Math.min(
+                    rawElectricityPending,
+                    remainingWaiver
+                );
+                const unitElectricityPending =
+                    rawElectricityPending - appliedToElectricity;
+                remainingWaiver -= appliedToElectricity;
+
+                const appliedToExtra = Math.min(
+                    rawExtraChargesPending,
+                    remainingWaiver
+                );
+                const unitExtraChargesPending =
+                    rawExtraChargesPending - appliedToExtra;
 
                 const unitTotalDue =
                     unitRent + unitElectricityDue + monthExtraCharges;

@@ -1,6 +1,7 @@
 "use client";
 
 import AppShell from "@/components/layout/AppShell";
+import { compareNatural } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -625,7 +626,9 @@ export default function Unit({
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {units.map((unit) => {
+              {[...units]
+                .sort((a, b) => compareNatural(a.number, b.number))
+                .map((unit) => {
                 const isCurrentEdit = Number(selectedUnitId) === Number(unit.id);
 
                 return (

@@ -222,24 +222,38 @@ export function calculateLeaseDues(input: LeaseDuesInput): LeaseDuesResult {
     }
   }
 
-  const rentPending = Math.max(
-    0,
-    rentAccrued + openingRentDue - totalWaivers - rentPaid
-  );
+  let rentPending = Math.max(0, rentAccrued + openingRentDue - rentPaid);
 
   const electricityBilled = electricityBills.reduce(
     (sum, bill) => sum + Math.max(0, Number(bill.electricityBill) || 0),
     0
   );
-  const electricityPending = Math.max(
+  let electricityPending = Math.max(
     0,
     electricityBilled + openingElectricityDue - electricityPaid
   );
 
-  const extraChargesPending = Math.max(
+  let extraChargesPending = Math.max(
     0,
     extraChargesAccrued - extraChargesPaid
   );
+
+  let remainingWaiver = totalWaivers;
+  if (remainingWaiver > 0) {
+    const appliedToRent = Math.min(rentPending, remainingWaiver);
+    rentPending -= appliedToRent;
+    remainingWaiver -= appliedToRent;
+  }
+  if (remainingWaiver > 0) {
+    const appliedToElectricity = Math.min(electricityPending, remainingWaiver);
+    electricityPending -= appliedToElectricity;
+    remainingWaiver -= appliedToElectricity;
+  }
+  if (remainingWaiver > 0) {
+    const appliedToExtra = Math.min(extraChargesPending, remainingWaiver);
+    extraChargesPending -= appliedToExtra;
+    remainingWaiver -= appliedToExtra;
+  }
 
   const totalPending = rentPending + electricityPending + extraChargesPending;
   const depositNetHeld = depositReceived - depositRefunded;
